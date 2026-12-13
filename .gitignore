@@ -1,0 +1,14 @@
+/target
+/cargo-target
+/.cargo
+/data
+config.local.toml
+.env
+*.db
+*.db-wal
+*.db-shm
+
+# Local agent/tool state (skills, sandbox mounts)
+.csaw/
+.csaw-stash/
+.agents/

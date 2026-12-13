@@ -1,0 +1,89 @@
+# imgo configuration.
+#
+# Uploads are API-key only. Create keys with:
+#   imgo --config config.toml keys create --name my-client
+#
+# Relative storage paths and SQLite URLs are resolved against the directory
+# that contains this file, so the server works from any working directory.
+#
+# Every option can be overridden with IMGO__SECTION__KEY environment variables,
+# for example IMGO__SERVER__BIND=0.0.0.0:9000. Lists are comma-separated:
+#   IMGO__SERVER__TRUSTED_PROXIES="127.0.0.1/32,172.18.0.0/16"
+#   IMGO__UPLOAD__ALLOWED_MIME="image/png,image/jpeg"
+
+[server]
+bind = "0.0.0.0:8080"
+
+# Public URLs. `"auto"` derives them from each request's Host header and the
+# real scheme (`CF-Visitor`/`X-Forwarded-Proto` from a trusted proxy), so the
+# same deployment works with any domain, tunnel or port. Set a fixed value
+# only if you want links to always use a different host than the request.
+# A bare hostname is accepted: "imgo.example.com" means https://imgo.example.com
+# (write the http:// scheme explicitly for local development).
+#
+# The upload endpoint lives on the API host; returned image URLs use the files
+# host. Both can be the same domain.
+api_public_url = "auto"
+files_public_url = "auto"
+
+# With `auto`, optionally restrict which Host values are accepted. Empty
+# accepts any host (fine behind a tunnel; the origin is not publicly reachable).
+# allowed_hosts = ["imgo.example.com"]
+
+max_upload_bytes = 20000000
+request_timeout_secs = 120
+
+# How to obtain the real client IP for logs:
+#   direct          - use the TCP peer address (local / no proxy)
+#   cloudflare      - read CF-Connecting-IP (behind Cloudflare)
+#   x_forwarded_for - read X-Forwarded-For (behind Caddy/nginx)
+client_ip_source = "cloudflare"
+# Only these peers are allowed to set forwarded headers (and the scheme used
+# by `auto` URLs). For a cloudflared tunnel on the host add loopback; for
+# cloudflared or Caddy in a Docker network add its subnet, e.g. 172.16.0.0/12.
+trusted_proxies = ["127.0.0.1/32", "::1/128", "172.16.0.0/12"]
+
+# Empty = no CORS headers on the API.
+cors_origins = []
+
+[storage]
+dir = "data"
+blobs_dir = "data/blobs"
+tmp_dir = "data/tmp"
+# fsync every upload before committing its metadata. Safer, but slower.
+fsync = true
+
+[database]
+url = "sqlite://data/imgo.db?mode=rwc"
+max_connections = 5
+
+[upload]
+allowed_mime = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]
+allow_svg = false
+default_expiry = "30d"
+allowed_expiries = ["1h", "1d", "7d", "30d", "365d"]
+allow_no_expiry = false
+
+[dedup]
+# "off" | "per_uploader" | "global"
+# per_uploader reuses the URL only for the same API key.
+mode = "per_uploader"
+
+[rate_limit]
+upload_per_minute = 10
+upload_burst = 5
+
+[retention]
+cleanup_interval_secs = 600
+
+[limits]
+# Per-API-key quotas. Set to 0 to disable either limit.
+max_bytes_per_uploader = 1073741824
+max_files_per_uploader = 1000
+
+[logging]
+# Include the resolved client IP in access logs and upload events.
+log_client_ip = true
+
+[ui]
+enabled = true

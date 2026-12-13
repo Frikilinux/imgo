@@ -1,0 +1,56 @@
+[package]
+name = "imgo"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Minimal image hosting API in the style of 0x0.st, API-key only"
+license = "GPL-3.0-only"
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", features = ["multipart"] }
+base64 = "0.22"
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+config = "0.15"
+futures-util = "0.3"
+hex = "0.4"
+httpdate = "1"
+imagesize = "0.13"
+infer = "0.19"
+ipnet = "2"
+nanoid = "0.4"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite", "migrate"] }
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "fs",
+    "io-util",
+    "signal",
+    "time",
+    "sync",
+] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.6", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
