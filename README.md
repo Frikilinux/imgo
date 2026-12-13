@@ -10,7 +10,8 @@ Rust with `axum`, SQLite and local disk storage.
 - [API](doc/api.md) — upload, fetch, delete, health, response formats and errors.
 - [Operations](doc/operations.md) — API keys, expiration and cleanup,
   deduplication, quotas, logs and tests.
-- [Deployment](doc/deployment.md) — Caddy, nginx, Cloudflare and Docker.
+- [Deployment](doc/deployment.md) — Caddy, nginx and Cloudflare.
+- [Docker](doc/docker.md) — published images, Compose, volumes and local builds.
 
 ## Quick start
 
@@ -34,10 +35,12 @@ target-dir = "target"
 Configure and run:
 
 ```bash
-cp config.toml.example config.toml   # then edit it
-./target/release/imgo --config config.toml check   # validate only
-./target/release/imgo --config config.toml keys create --name web
-./target/release/imgo --config config.toml serve
+# Optional: copy the example to customise the built-in defaults
+cp config.toml.example config.toml
+
+./target/release/imgo check              # validate the resolved configuration
+./target/release/imgo keys create --name web
+./target/release/imgo serve
 ```
 
 The CLI:

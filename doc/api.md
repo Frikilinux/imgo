@@ -164,4 +164,4 @@ Errors are always JSON, with `Cache-Control: no-store`:
 - If omitted, `upload.default_expiry` is applied.
 - `expires=never` only works with `allow_no_expiry = true`.
 - Cleanup runs in the background and can be triggered with
-  `imgo --config config.toml gc`.
+  `imgo gc`.

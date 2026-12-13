@@ -1,5 +1,9 @@
 # imgo configuration.
 #
+# This file is optional. Without it the built-in defaults plus IMGO__...
+# environment variables are used; copy it to config.toml when you want to
+# change the defaults permanently.
+#
 # Uploads are API-key only. Create keys with:
 #   imgo --config config.toml keys create --name my-client
 #

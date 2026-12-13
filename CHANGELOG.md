@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+First release.
+
+### Added
+
+- `POST /upload` for images, with a plain-text `0x0.st`-style response and a
+  JSON response via `Accept: application/json` or `?format=json`.
+- API-key authentication required for every upload, plus a CLI to create, list
+  and revoke keys. Secrets and delete tokens are stored as SHA-256 hashes.
+- Image detection by magic bytes (never by extension), configurable MIME
+  allowlist, and an optional SVG mode that serves SVG as a sandboxed
+  attachment.
+- Configurable expiration (`1h` … `365d` or `never`), one-time delete tokens,
+  `X-Delete-Token` handling, and a form-based delete endpoint.
+- Per-key rate limiting (token bucket) and per-key byte/file quotas; quota or
+  full-disk conditions return `507 Insufficient Storage`.
+- Content-addressed storage with `off`, `per_uploader` and `global`
+  deduplication modes.
+- `ETag`, `Last-Modified`, `304 Not Modified`, one-hour cache headers,
+  `Accept-Ranges: none`, CORS and cross-origin resource policy for public
+  images.
+- Public URLs derived from each request (`"auto"`), optional `allowed_hosts`
+  allowlist, and support for Cloudflare, Caddy and nginx.
+- Background cleanup of expired rows, unreferenced blobs, stale temp files and
+  orphaned blobs (for example after a crash between the blob rename and the
+  database insert), plus a manual `gc` command.
+- `fsync` toggle for uploads, SQLite `synchronous=NORMAL`, `PRAGMA optimize`,
+  and per-blob locking during cleanup.
+- Structured request logs with a request id (also returned as `X-Request-Id`);
+  `/healthz` is logged at `debug`. Logs are written to stderr so CLI output
+  stays clean.
+- Configuration via TOML and `IMGO__...` environment variables, including
+  comma-separated lists. An explicit `--config` with a missing file is an
+  error; without it, `./config.toml` is used when present.
+- A configuration file is now optional: without one, built-in defaults plus
+  environment overrides are used (useful in containers).
+- Release workflow on `v*` tags: static musl and glibc binaries for
+  `x86_64`/`aarch64`, a source archive, `SHA256SUMS`, build provenance
+  attestations, and multi-arch (amd64/arm64) images at
+  `ghcr.io/frikilinux/imgo` tagged `latest` and `vX.Y.Z`.
+- Alpine-based Docker image running as a non-root user, with a `/healthz`
+  healthcheck, built from the release binaries, plus a ready-to-use
+  `compose.yaml`.
+- Documentation under `doc/` (configuration, API, operations, deployment,
+  Docker) and this changelog.
+
+### Changed
+
+- Renamed the project from `aries-paste` to **imgo**: package/binary, CLI,
+  `IMGO__` environment prefix, `imgo_` API-key prefix, and the default
+  `data/imgo.db`.
+- Public URL defaults to `"auto"`; a bare hostname in a fixed URL is normalized
+  to `https://`.
+- `README.md` is now a short entry point linking to `doc/`.
+- CI ignores documentation-only changes on `main` and pull requests.
+
+### Fixed
+
+- Delete tokens are read from `X-Delete-Token` before `Authorization`, so an
+  API key and a delete token can be sent together.
+- Duration parsing and expiry computation no longer overflow.
+- Relative storage paths and SQLite URLs are resolved against the config file
+  directory (or the working directory without a file).
+- Blob moves fall back to a copy across filesystems (EXDEV); orphaned blobs are
+  swept periodically.
+- Deduplication and quota checks are serialized against cleanup, so a returned
+  URL cannot be deleted concurrently.
+- Landing-page configuration values are HTML-escaped, and request hosts used
+  for `"auto"` URLs are validated.
+
+### Security
+
+- Uploads always require an API key; anonymous uploads and the old `[auth]` and
+  `[privacy]` settings were removed.
+- Client IP addresses are only logged, never stored.
+- The container runs as a non-root user (UID/GID 10001).
+- The project is licensed under GPL-3.0-only (previously MIT).

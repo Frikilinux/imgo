@@ -13,7 +13,7 @@ mod state;
 mod storage;
 
 use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::Context;
 use chrono::{DateTime, Utc};
@@ -26,9 +26,11 @@ use state::AppState;
 #[derive(Debug, Parser)]
 #[command(name = "imgo", version, about = "Minimal image hosting API")]
 struct Cli {
-    /// Path to the TOML configuration file.
-    #[arg(long, global = true, default_value = "config.toml")]
-    config: PathBuf,
+    /// Path to the TOML configuration file. When omitted, `./config.toml` is
+    /// loaded if it exists; otherwise built-in defaults and IMGO__ environment
+    /// overrides are used.
+    #[arg(long, global = true)]
+    config: Option<PathBuf>,
 
     #[command(subcommand)]
     command: Option<Command>,
@@ -74,8 +76,17 @@ async fn run() -> anyhow::Result<()> {
     init_tracing();
 
     let cli = Cli::parse();
-    let cfg = Config::load(&cli.config)?;
+    let config_path = cli
+        .config
+        .clone()
+        .unwrap_or_else(|| PathBuf::from("config.toml"));
+    let cfg = Config::load(&config_path, cli.config.is_some())?;
     cfg.validate()?;
+    let config_source = if config_path.exists() {
+        config_path.display().to_string()
+    } else {
+        "built-in defaults".to_string()
+    };
 
     let command = cli.command.unwrap_or(Command::Serve);
     if matches!(&command, Command::Check) {
@@ -86,7 +97,7 @@ async fn run() -> anyhow::Result<()> {
     let pool = db::init(&cfg.database).await?;
 
     match command {
-        Command::Serve => serve(cfg, pool, cli.config).await,
+        Command::Serve => serve(cfg, pool, config_source).await,
         Command::Keys { command } => keys(pool, command).await,
         Command::Gc => {
             let state = AppState::new(cfg, pool)?;
@@ -99,7 +110,7 @@ async fn run() -> anyhow::Result<()> {
     }
 }
 
-async fn log_startup(state: &AppState, config_path: &Path, address: SocketAddr) {
+async fn log_startup(state: &AppState, config_source: &str, address: SocketAddr) {
     let cfg = &state.cfg;
     let active_keys: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM api_keys WHERE revoked_at IS NULL")
@@ -109,7 +120,7 @@ async fn log_startup(state: &AppState, config_path: &Path, address: SocketAddr) 
 
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
-        config = %config_path.display(),
+        config = %config_source,
         "starting imgo"
     );
     tracing::info!(
@@ -186,7 +197,7 @@ fn format_bytes(bytes: usize) -> String {
     format!("{:.1} MiB", bytes as f64 / MIB)
 }
 
-async fn serve(cfg: Config, pool: SqlitePool, config_path: PathBuf) -> anyhow::Result<()> {
+async fn serve(cfg: Config, pool: SqlitePool, config_source: String) -> anyhow::Result<()> {
     let state = AppState::new(cfg, pool)?;
     state.storage.ensure_dirs().await?;
 
@@ -198,7 +209,7 @@ async fn serve(cfg: Config, pool: SqlitePool, config_path: PathBuf) -> anyhow::R
         .await
         .with_context(|| format!("failed to bind {bind}"))?;
     let address = listener.local_addr()?;
-    log_startup(&state, &config_path, address).await;
+    log_startup(&state, &config_source, address).await;
 
     axum::serve(
         listener,
@@ -298,6 +309,8 @@ fn init_tracing() {
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(false)
+        // Logs go to stderr so CLI output (keys, check, gc) stays clean.
+        .with_writer(std::io::stderr)
         .init();
 }
 

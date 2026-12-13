@@ -3,17 +3,50 @@ name: CI
 on:
   push:
     branches: [main]
+    # Documentation-only pushes cannot break the build.
+    paths-ignore:
+      - "doc/**"
+      - "**.md"
+      - "LICENSE"
+      - "compose.yaml"
+      - ".gitignore"
   pull_request:
+    paths-ignore:
+      - "doc/**"
+      - "**.md"
+      - "LICENSE"
+      - "compose.yaml"
+      - ".gitignore"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    name: Format, lint and test
+    runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Release build
+        run: cargo build --release --locked

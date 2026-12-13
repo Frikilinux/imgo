@@ -1,11 +1,18 @@
 # Configuration
 
-Copy `config.toml.example` to `config.toml` and adjust it. Relative storage
-paths and SQLite URLs are resolved against the directory that contains the
-configuration file, not the process working directory.
+The configuration file is optional:
+
+- With no file, the built-in defaults plus `IMGO__...` environment variables
+  are used. This is the usual setup in containers.
+- With a file, copy `config.toml.example` and adjust it. Passing `--config`
+  explicitly makes a missing file an error, so typos are not silent.
+- Relative storage paths and SQLite URLs are resolved against the directory
+  that contains the configuration file (the process working directory when
+  there is no file).
 
 ```bash
-imgo --config config.toml check   # validate and print the resolved config
+imgo check                                # defaults + environment
+imgo --config config.toml check           # require this file
 ```
 
 Unknown keys are rejected, so a typo fails at startup instead of being silently
@@ -28,7 +35,7 @@ IMGO__SERVER__BIND=0.0.0.0:9000 \
 IMGO__SERVER__MAX_UPLOAD_BYTES=50000000 \
 IMGO__STORAGE__FSYNC=false \
 IMGO__DEDUP__MODE=global \
-  imgo --config config.toml serve
+  imgo serve
 ```
 
 Types:
@@ -58,8 +65,8 @@ verbosity (see [Operations](operations.md#logs)).
 | Variable | TOML key | Type | Default |
 |---|---|---|---|
 | `IMGO__SERVER__BIND` | `server.bind` | string | `127.0.0.1:8080` |
-| `IMGO__SERVER__API_PUBLIC_URL` | `server.api_public_url` | string | `http://127.0.0.1:8080` |
-| `IMGO__SERVER__FILES_PUBLIC_URL` | `server.files_public_url` | string | `http://127.0.0.1:8080` |
+| `IMGO__SERVER__API_PUBLIC_URL` | `server.api_public_url` | string | `"auto"` |
+| `IMGO__SERVER__FILES_PUBLIC_URL` | `server.files_public_url` | string | `"auto"` |
 | `IMGO__SERVER__ALLOWED_HOSTS` | `server.allowed_hosts` | list | `[]` (any) |
 | `IMGO__SERVER__MAX_UPLOAD_BYTES` | `server.max_upload_bytes` | integer | `20000000` |
 | `IMGO__SERVER__REQUEST_TIMEOUT_SECS` | `server.request_timeout_secs` | integer | `120` |

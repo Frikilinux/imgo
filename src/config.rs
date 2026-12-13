@@ -63,8 +63,8 @@ impl Default for ServerConfig {
     fn default() -> Self {
         Self {
             bind: "127.0.0.1:8080".into(),
-            api_public_url: "http://127.0.0.1:8080".into(),
-            files_public_url: "http://127.0.0.1:8080".into(),
+            api_public_url: AUTO_URL.into(),
+            files_public_url: AUTO_URL.into(),
             allowed_hosts: Vec::new(),
             max_upload_bytes: 20_000_000,
             request_timeout_secs: 120,
@@ -324,16 +324,27 @@ fn environment_source() -> config::Environment {
 }
 
 impl Config {
-    pub fn load(path: &Path) -> Result<Self> {
-        if !path.exists() {
+    pub fn load(path: &Path, required: bool) -> Result<Self> {
+        let exists = path.exists();
+        if !exists && required {
             bail!(
-                "config file not found: {} (copy config.toml.example to config.toml)",
+                "config file not found: {} (copy config.toml.example to config.toml, \
+                 or omit --config to use the built-in defaults)",
                 path.display()
             );
         }
+        if !exists {
+            tracing::warn!(
+                path = %path.display(),
+                "configuration file not found; using built-in defaults and IMGO__ environment overrides"
+            );
+        }
 
-        let settings = config::Config::builder()
-            .add_source(config::File::from(path))
+        let mut builder = config::Config::builder();
+        if exists {
+            builder = builder.add_source(config::File::from(path));
+        }
+        let settings = builder
             .add_source(environment_source())
             .build()
             .with_context(|| format!("failed to read config {}", path.display()))?;
@@ -723,6 +734,33 @@ mod tests {
             .build()
             .unwrap()
             .try_deserialize::<Config>();
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn missing_config_uses_builtin_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let cfg = Config::load(&path, false).unwrap();
+        cfg.validate().unwrap();
+
+        assert_eq!(cfg.server.bind, "127.0.0.1:8080");
+        assert_eq!(cfg.server.api_public_url, "auto");
+        assert_eq!(cfg.server.files_public_url, "auto");
+        assert_eq!(cfg.storage.dir, dir.path().join("data"));
+        assert_eq!(
+            cfg.database.url,
+            format!(
+                "sqlite://{}/imgo.db?mode=rwc",
+                dir.path().join("data").display()
+            )
+        );
+    }
+
+    #[test]
+    fn explicit_missing_config_is_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let result = Config::load(&dir.path().join("missing.toml"), true);
         assert!(result.is_err());
     }
 }

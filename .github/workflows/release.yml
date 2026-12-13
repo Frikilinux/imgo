@@ -1,0 +1,234 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Validate version and test
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Resolve version
+        id: version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)"
+          if [ "$version" != "$cargo_version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $cargo_version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if printf '%s' "$version" | grep -Eq -- '-(alpha|beta|rc)'; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+  binaries:
+    name: Build ${{ matrix.target }}
+    needs: test
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up QEMU
+        if: contains(matrix.target, 'aarch64')
+        uses: docker/setup-qemu-action@v3
+
+      - name: Build with cross
+        uses: houseabsolute/actions-rust-cross@v1
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          args: "--release --locked"
+
+      - name: Report glibc requirement
+        if: contains(matrix.target, 'gnu')
+        run: |
+          set -euo pipefail
+          max="$(strings "target/${{ matrix.target }}/release/imgo" \
+            | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n1 || true)"
+          echo "GNU binary maximum glibc symbol: ${max:-unknown}"
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          version="${{ needs.test.outputs.version }}"
+          name="imgo-${version}-${{ matrix.target }}"
+          mkdir -p "dist/$name"
+          install -Dm755 "target/${{ matrix.target }}/release/imgo" "dist/$name/imgo"
+          install -Dm644 README.md LICENSE -t "dist/$name"
+          cp -r doc "dist/$name/doc"
+          tar -C dist -czf "$name.tar.gz" "$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imgo-${{ matrix.target }}
+          path: |
+            imgo-*.tar.gz
+            dist/imgo-*/imgo
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub release
+    needs: [test, binaries]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: imgo-*
+          merge-multiple: true
+          path: artifacts
+
+      - name: Collect assets
+        run: mv artifacts/imgo-*.tar.gz .
+
+      - name: Package source
+        run: |
+          set -euo pipefail
+          version="${{ needs.test.outputs.version }}"
+          git archive --format=tar.gz --prefix="imgo-$version/" \
+            -o "imgo-$version.tar.gz" HEAD
+
+      - name: Checksums
+        run: sha256sum imgo-*.tar.gz > SHA256SUMS
+
+      - name: Attest provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            imgo-*.tar.gz
+            SHA256SUMS
+
+      - name: Extract release notes
+        run: |
+          set -euo pipefail
+          version="${{ needs.test.outputs.version }}"
+          if [ -f CHANGELOG.md ]; then
+            awk -v header="## [$version]" '
+              index($0, header) == 1 { found = 1; next }
+              found && (/^## \[/ || /^\[[^]]+\]:/) { exit }
+              found { print }
+            ' CHANGELOG.md | perl -0pe 's/\s+\z/\n/' > notes.md || true
+          fi
+          if [ ! -s notes.md ]; then
+            echo "See the commit history for details." > notes.md
+          fi
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          args=(--title "imgo $GITHUB_REF_NAME" --notes-file notes.md --verify-tag)
+          if [ "${{ needs.test.outputs.prerelease }}" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "${args[@]}" \
+            imgo-*.tar.gz SHA256SUMS
+
+  docker:
+    name: Publish GHCR image
+    needs: [test, binaries]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: imgo-x86_64-unknown-linux-musl
+          path: artifacts/x86_64
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: imgo-aarch64-unknown-linux-musl
+          path: artifacts/arm64
+
+      - name: Collect binaries
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          install -Dm755 artifacts/x86_64/dist/imgo-*/imgo dist/imgo-amd64
+          install -Dm755 artifacts/arm64/dist/imgo-*/imgo dist/imgo-arm64
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/frikilinux/imgo
+          tags: |
+            type=raw,value=latest,enable=${{ needs.test.outputs.prerelease == 'false' }}
+            type=raw,value=${{ github.ref_name }}
+          labels: |
+            org.opencontainers.image.title=imgo
+            org.opencontainers.image.description=API-key-only image hosting API
+            org.opencontainers.image.licenses=GPL-3.0-only
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

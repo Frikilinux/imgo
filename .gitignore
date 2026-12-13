@@ -1,5 +1,6 @@
 /target
 /cargo-target
+/dist
 /.cargo
 /data
 config.local.toml

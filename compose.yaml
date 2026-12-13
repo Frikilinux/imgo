@@ -1,0 +1,37 @@
+services:
+  imgo:
+    image: ghcr.io/frikilinux/imgo:latest
+    container_name: imgo
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Bind inside the container (overrides the built-in default).
+      IMGO__SERVER__BIND: "0.0.0.0:8080"
+
+      # Public URLs. "auto" derives scheme://host from each request; set a
+      # fixed URL if the API and images use different domains.
+      # IMGO__SERVER__API_PUBLIC_URL: "auto"
+      # IMGO__SERVER__FILES_PUBLIC_URL: "auto"
+
+      # Proxy networks allowed to send CF-Connecting-IP / CF-Visitor /
+      # X-Forwarded-* (Caddy, nginx or cloudflared).
+      # IMGO__SERVER__TRUSTED_PROXIES: "172.18.0.0/16"
+
+      # Expiration for uploads that omit "expires".
+      # Must be one of upload.allowed_expiries.
+      # IMGO__UPLOAD__DEFAULT_EXPIRY: "30d"
+    volumes:
+      # Optional: mount a config file. It overrides the built-in defaults;
+      # the environment variables above still override the file.
+      # - ./config.toml:/data/config.toml:ro
+      - imgo-data:/data/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  imgo-data:

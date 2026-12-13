@@ -11,4 +11,5 @@ Build, run and configuration quick start: see the project
 - [API](api.md) — upload, fetch, delete, health, response formats and errors.
 - [Operations](operations.md) — API keys, expiration and cleanup,
   deduplication, quotas, logs and tests.
-- [Deployment](deployment.md) — Caddy, nginx, Cloudflare and Docker.
+- [Deployment](deployment.md) — Caddy, nginx and Cloudflare.
+- [Docker](docker.md) — published images, Compose, volumes and local builds.

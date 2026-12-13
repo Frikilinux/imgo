@@ -1,0 +1,10 @@
+.git
+.github
+target
+data
+doc
+compose.yaml
+config.toml
+config.local.toml
+*.md
+LICENSE

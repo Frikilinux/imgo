@@ -6,10 +6,14 @@ Keys are managed from the CLI; the secret is printed only once and stored as a
 SHA-256 hash:
 
 ```bash
-imgo --config config.toml keys create --name "scripts"
-imgo --config config.toml keys list
-imgo --config config.toml keys revoke 1
+imgo keys create --name "scripts"
+imgo keys list
+imgo keys revoke 1
 ```
+
+Add `--config /path/to/config.toml` to use a configuration file outside the
+current directory (without it, `./config.toml` is loaded when present, otherwise
+the built-in defaults plus environment variables are used).
 
 The landing page has a field for the API key and sends it as a bearer token to
 the same origin. The key is never stored by the page.
@@ -27,7 +31,7 @@ whether the key is active. Hashes and secrets are never displayed.
   removes expired rows, unreferenced blobs, abandoned temp files and orphaned
   blobs (for example after a crash between the blob rename and the database
   insert).
-- Run cleanup once manually with `imgo --config config.toml gc`; it prints
+- Run cleanup once manually with `imgo gc`; it prints
   counters for the work performed.
 
 ## Deduplication
@@ -69,10 +73,14 @@ behind a load balancer, each instance limits independently.
 
 ## Logs
 
-On startup the server prints a summary: version, configuration file, address,
+On startup the server prints a summary: version, configuration source, address,
 public URLs, upload limits, storage, dedup mode, rate limit, quotas and the
-number of active API keys. It warns when no API keys exist yet, and when the
-public URLs still use `example.com` placeholders.
+number of active API keys. It warns when no API keys exist yet, when the
+configuration file is missing (defaults are used), and when the public URLs
+still use `example.com` placeholders.
+
+Logs are written to stderr, so command output (`keys`, `check`, `gc`) stays on
+stdout and can be piped safely.
 
 Each request produces a structured line with a request id (also returned in the
 `X-Request-Id` header):
@@ -85,8 +93,8 @@ Health probes (`/healthz`) are logged at `debug`. The default level is `info`;
 use `RUST_LOG` for more detail:
 
 ```bash
-RUST_LOG=debug imgo --config config.toml serve
-RUST_LOG=warn  imgo --config config.toml serve
+RUST_LOG=debug imgo serve
+RUST_LOG=warn  imgo serve
 ```
 
 Client IPs are logged only when `logging.log_client_ip = true`; they are never

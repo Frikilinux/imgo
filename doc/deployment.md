@@ -90,27 +90,5 @@ Considerations:
 
 ## Docker
 
-No image is published yet. If you build one, keep these points in mind:
-
-- `[server] bind` must be `0.0.0.0:8080` (not `127.0.0.1`), and mount a volume
-  for `[storage] dir` and the SQLite file.
-- Relative paths in the TOML are resolved against the config file's directory,
-  so mount the config next to the data or use absolute paths.
-- With `cloudflared` in another container, add the compose network's subnet to
-  `trusted_proxies` so `CF-Connecting-IP`, `CF-Visitor` and `"auto"` URLs work.
-- `api_public_url` / `files_public_url` can stay `"auto"`; the tunnel hostname
-  is taken from each request.
-- Variables are useful for per-environment values. All options are supported,
-  including lists:
-
-  ```yaml
-  environment:
-    IMGO__SERVER__BIND: "0.0.0.0:8080"
-    IMGO__SERVER__TRUSTED_PROXIES: "172.18.0.0/16"
-    IMGO__SERVER__MAX_UPLOAD_BYTES: "50000000"
-    IMGO__SERVER__ALLOWED_HOSTS: "imgo.example.com"
-    IMGO__UPLOAD__ALLOWED_MIME: "image/png,image/jpeg,image/webp"
-    IMGO__UI__ENABLED: "false"
-  ```
-
-See [Configuration](configuration.md) for the full environment variable list.
+Published images, Compose, volumes, permissions and local image builds are
+documented in [Docker](docker.md).
