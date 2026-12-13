@@ -28,4 +28,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
 
 ENTRYPOINT ["/usr/local/bin/imgo"]
-CMD ["--config", "/data/config.toml", "serve"]
+# No explicit --config: ./config.toml is used when mounted at /data, otherwise
+# the built-in defaults plus IMGO__ environment variables apply.
+CMD ["serve"]

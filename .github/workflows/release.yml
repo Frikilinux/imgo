@@ -77,7 +77,7 @@ jobs:
 
       - name: Set up QEMU
         if: contains(matrix.target, 'aarch64')
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Build with cross
         uses: houseabsolute/actions-rust-cross@v1
@@ -105,7 +105,7 @@ jobs:
           cp -r doc "dist/$name/doc"
           tar -C dist -czf "$name.tar.gz" "$name"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: imgo-${{ matrix.target }}
           path: |
@@ -122,7 +122,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: imgo-*
           merge-multiple: true
@@ -142,7 +142,7 @@ jobs:
         run: sha256sum imgo-*.tar.gz > SHA256SUMS
 
       - name: Attest provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             imgo-*.tar.gz
@@ -182,12 +182,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: imgo-x86_64-unknown-linux-musl
           path: artifacts/x86_64
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: imgo-aarch64-unknown-linux-musl
           path: artifacts/arm64
@@ -199,11 +199,11 @@ jobs:
           install -Dm755 artifacts/x86_64/dist/imgo-*/imgo dist/imgo-amd64
           install -Dm755 artifacts/arm64/dist/imgo-*/imgo dist/imgo-arm64
 
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -211,7 +211,7 @@ jobs:
 
       - name: Image metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ghcr.io/frikilinux/imgo
           tags: |
@@ -223,7 +223,7 @@ jobs:
             org.opencontainers.image.licenses=GPL-3.0-only
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64

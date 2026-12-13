@@ -9,7 +9,7 @@ ghcr.io/frikilinux/imgo
 | Tag | Meaning |
 |---|---|
 | `latest` | Latest stable release (not published for pre-releases). |
-| `v0.1.0` | Exact release, matching the Git tag. |
+| `v0.1.1` | Exact release, matching the Git tag. |
 
 Platforms: `linux/amd64` and `linux/arm64`. The image is Alpine-based and
 contains the static musl binary built by the release workflow; nothing is
@@ -149,7 +149,7 @@ docker compose up -d
 Or pin a version in `compose.yaml`:
 
 ```yaml
-image: ghcr.io/frikilinux/imgo:v0.1.0
+image: ghcr.io/frikilinux/imgo:v0.1.1
 ```
 
 ## Building the image locally
@@ -159,10 +159,10 @@ The Dockerfile only packages a prebuilt binary, so download it from a release
 
 ```bash
 # amd64 (use aarch64-unknown-linux-musl for arm64)
-curl -LO https://github.com/Frikilinux/imgo/releases/download/v0.1.0/imgo-0.1.0-x86_64-unknown-linux-musl.tar.gz
-tar -xzf imgo-0.1.0-x86_64-unknown-linux-musl.tar.gz
+curl -LO https://github.com/Frikilinux/imgo/releases/download/v0.1.1/imgo-0.1.1-x86_64-unknown-linux-musl.tar.gz
+tar -xzf imgo-0.1.1-x86_64-unknown-linux-musl.tar.gz
 mkdir -p dist
-install -m755 imgo-0.1.0-x86_64-unknown-linux-musl/imgo dist/imgo-amd64
+install -m755 imgo-0.1.1-x86_64-unknown-linux-musl/imgo dist/imgo-amd64
 
 docker build --build-arg TARGETARCH=amd64 -t imgo:local .
 ```
@@ -178,6 +178,9 @@ docker buildx build --platform linux/amd64,linux/arm64 \
 
 ## Notes
 
+- Use `v0.1.1` or later. The `v0.1.0` image started with an explicit
+  `--config /data/config.toml`; when no config was mounted, add
+  `command: ["serve"]` to work around it.
 - The GHCR package is private after the first push unless you make it public in
   the package settings.
 - For Caddy/nginx and Cloudflare configuration see
