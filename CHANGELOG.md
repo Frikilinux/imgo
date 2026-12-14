@@ -15,6 +15,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Override per upload with `privacy=0` (keep metadata and filename) or
   `privacy=1`, as a multipart field or query parameter.
 
+### Changed
+
+- Redesigned the landing page with a minimalist monochrome interface. The
+  selected image now shows a preview with name, size and type plus Change and
+  Remove actions, and the form exposes a metadata-stripping checkbox matching
+  `upload.privacy`.
+
+### Fixed
+
+- Selecting a file from the dialog now updates the UI instead of leaving the
+  drop zone unchanged; the hidden required file input no longer blocks form
+  submission, and deduplicated uploads no longer copy placeholder text as the
+  delete token.
+
 ## [0.1.1] - 2026-12-13
 
 ### Fixed

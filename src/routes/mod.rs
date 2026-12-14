@@ -140,10 +140,46 @@ async fn index(
         );
     }
 
+    let accept_mime = escape_html(&state.cfg.upload.allowed_mime.join(","));
+    let mime_labels = state
+        .cfg
+        .upload
+        .allowed_mime
+        .iter()
+        .map(|mime| {
+            let label = match mime.as_str() {
+                "image/png" => "PNG".to_string(),
+                "image/jpeg" => "JPEG".to_string(),
+                "image/gif" => "GIF".to_string(),
+                "image/webp" => "WebP".to_string(),
+                "image/avif" => "AVIF".to_string(),
+                "image/svg+xml" => "SVG".to_string(),
+                other => other
+                    .strip_prefix("image/")
+                    .unwrap_or(other)
+                    .to_ascii_uppercase(),
+            };
+            escape_html(&label)
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let privacy_checked = if state.cfg.upload.privacy {
+        " checked"
+    } else {
+        ""
+    };
+
     let html = include_str!("../../static/index.html")
         .replace("{{API_URL}}", &escape_html(&api_base))
         .replace("{{FILES_URL}}", &escape_html(&files_base))
         .replace("{{EXPIRY_OPTIONS}}", &expiry_options)
+        .replace("{{ACCEPT_MIME}}", &accept_mime)
+        .replace("{{MIME_LABELS}}", &mime_labels)
+        .replace("{{PRIVACY_CHECKED}}", privacy_checked)
+        .replace(
+            "{{MAX_UPLOAD_BYTES}}",
+            &state.cfg.server.max_upload_bytes.to_string(),
+        )
         .replace(
             "{{MAX_UPLOAD}}",
             &format!(
