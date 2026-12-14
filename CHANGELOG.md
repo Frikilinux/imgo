@@ -6,6 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Fixed
+
+- The container image now starts without a mounted config file. The default
+  command no longer passes an explicit `--config /data/config.toml`, which made
+  the server fail with "config file not found" when no configuration was
+  mounted. A mounted `/data/config.toml` is still picked up automatically.
+
+### Changed
+
+- GitHub Actions updated to Node.js 24-compatible majors (artifact and Docker
+  actions).
+
 ## [0.1.0] - 2026-12-13
 
 First release.
