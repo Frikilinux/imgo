@@ -143,6 +143,21 @@ pub async fn upload(
     if cfg.dedup.mode != DedupMode::Off {
         let existing = find_duplicate(&state, &received.sha256, api_key.id, cfg.dedup.mode).await?;
         if let Some(existing) = existing {
+            if !state
+                .storage
+                .blob_is_intact(&received.sha256, received.size as u64)
+                .await
+            {
+                tracing::warn!(
+                    id = %existing.id,
+                    sha256 = %received.sha256,
+                    "deduplicated blob is missing or truncated; restoring it"
+                );
+                state
+                    .storage
+                    .restore_blob(&received.sha256, received.temp_path())
+                    .await?;
+            }
             tracing::info!(
                 id = %existing.id,
                 ip = %client_ip,

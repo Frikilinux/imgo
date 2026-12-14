@@ -14,6 +14,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   command no longer passes an explicit `--config /data/config.toml`, which made
   the server fail with "config file not found" when no configuration was
   mounted. A mounted `/data/config.toml` is still picked up automatically.
+- Deduplicated uploads restore a missing or truncated blob instead of returning
+  a broken URL, so re-uploading the same image repairs it and every row that
+  shares the blob.
 
 ### Changed
 

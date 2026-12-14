@@ -54,6 +54,11 @@ pub async fn get_file(
     let file = match tokio::fs::File::open(&path).await {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            tracing::warn!(
+                id = %row.id,
+                sha256 = %row.sha256,
+                "blob missing for file"
+            );
             return Err(AppError::NotFound("file not found".to_string()));
         }
         Err(error) => return Err(error.into()),

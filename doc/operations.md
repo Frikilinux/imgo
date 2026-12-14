@@ -48,6 +48,11 @@ their SHA-256 matches.
 - `global`: a URL is reused for any key. More convenient, but it reveals that
   the file already existed and the new uploader cannot delete it.
 
+If a stored blob is missing or truncated (for example after deleting it
+manually from disk), the next identical upload restores it from the uploaded
+file and reuses the same row and URL (`deduplicated: true`). Other rows that
+share the blob are repaired too.
+
 ## Quotas
 
 `[limits]` caps how much each API key may store:

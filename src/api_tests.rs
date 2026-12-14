@@ -366,6 +366,65 @@ async fn auto_url_ignores_untrusted_host() {
 }
 
 #[tokio::test]
+async fn dedup_restores_missing_or_truncated_blob() {
+    let (state, _dir) = test_state().await;
+    let key = create_key(&state).await;
+    let app = crate::routes::router(state.clone());
+
+    let first = upload(&app, &key).await;
+    assert_eq!(first.status, StatusCode::OK);
+    let id = first.json()["id"].as_str().unwrap().to_string();
+    let sha: String = sqlx::query_scalar("SELECT sha256 FROM files WHERE id = ?")
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    let blob = state.storage.blob_path(&sha);
+
+    // Missing blob: the URL fails, and an identical upload restores it.
+    std::fs::remove_file(&blob).unwrap();
+    let request = Request::builder()
+        .uri(format!("/{id}.png"))
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(call(&app, request).await.status, StatusCode::NOT_FOUND);
+
+    let healed = upload(&app, &key).await;
+    assert_eq!(healed.status, StatusCode::OK);
+    assert_eq!(healed.json()["id"], id);
+    assert_eq!(healed.json()["deduplicated"], true);
+    assert_eq!(
+        tokio::fs::metadata(&blob).await.unwrap().len(),
+        PNG.len() as u64
+    );
+
+    let request = Request::builder()
+        .uri(format!("/{id}.png"))
+        .body(Body::empty())
+        .unwrap();
+    let served = call(&app, request).await;
+    assert_eq!(served.status, StatusCode::OK);
+    assert_eq!(served.body.as_slice(), PNG);
+
+    // Truncated blob: the same upload replaces it with the full content.
+    std::fs::write(&blob, b"x").unwrap();
+    let healed_again = upload(&app, &key).await;
+    assert_eq!(healed_again.status, StatusCode::OK);
+    assert_eq!(healed_again.json()["deduplicated"], true);
+    assert_eq!(
+        tokio::fs::metadata(&blob).await.unwrap().len(),
+        PNG.len() as u64
+    );
+
+    let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM files WHERE sha256 = ?")
+        .bind(&sha)
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    assert_eq!(rows, 1);
+}
+
+#[tokio::test]
 async fn delete_accepts_token_alongside_api_key() {
     let (state, _dir) = test_state().await;
     let key = create_key(&state).await;
