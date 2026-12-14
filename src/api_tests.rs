@@ -690,3 +690,28 @@ async fn privacy_rejects_invalid_values() {
     assert_eq!(reply.status, StatusCode::BAD_REQUEST);
     assert_eq!(reply.json()["error"]["code"], "bad_request");
 }
+
+#[tokio::test]
+async fn landing_page_renders_upload_ui() {
+    let (state, _dir) = test_state().await;
+    let app = crate::routes::router(state);
+
+    let request = Request::builder().uri("/").body(Body::empty()).unwrap();
+    let page = String::from_utf8(call(&app, with_connect_info(request)).await.body).unwrap();
+    assert!(!page.contains("{{"));
+    assert!(page.contains("id=\"selected-state\""));
+    assert!(page.contains("id=\"file-name\""));
+    assert!(page.contains("id=\"privacy\" checked"));
+    assert!(page.contains("Number('20000000')"));
+}
+
+#[tokio::test]
+async fn landing_privacy_checkbox_follows_config() {
+    let (state, _dir) = test_state_with(|cfg| cfg.upload.privacy = false).await;
+    let app = crate::routes::router(state);
+
+    let request = Request::builder().uri("/").body(Body::empty()).unwrap();
+    let page = String::from_utf8(call(&app, with_connect_info(request)).await.body).unwrap();
+    assert!(!page.contains("id=\"privacy\" checked"));
+    assert!(page.contains("id=\"privacy\">"));
+}

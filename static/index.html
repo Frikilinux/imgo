@@ -7,291 +7,746 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #111318;
-      --panel: #191c23;
-      --border: #2b303b;
-      --text: #e6e8ee;
-      --muted: #9aa3b2;
-      --accent: #7aa2ff;
-      --danger: #ff7a90;
-      --ok: #6ee7b7;
+      --bg: #000000;
+      --panel: #0a0a0a;
+      --panel-hover: #111111;
+      --line: rgba(255, 255, 255, .14);
+      --line-soft: rgba(255, 255, 255, .08);
+      --text: #ededed;
+      --muted: #a1a1a1;
+      --faint: #6b6b6b;
+      --accent: #3291ff;
+      --ok: #50e3c2;
+      --danger: #ff6b6b;
+      --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { background: var(--bg); }
     body {
       margin: 0;
       min-height: 100vh;
-      background: radial-gradient(1200px 600px at 50% -10%, #1b2230, var(--bg));
+      background:
+        radial-gradient(900px 420px at 50% -180px, rgba(255, 255, 255, .09), transparent 70%),
+        var(--bg);
       color: var(--text);
-      font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font: 14px/1.5 var(--sans);
+      -webkit-font-smoothing: antialiased;
     }
-    main { max-width: 760px; margin: 0 auto; padding: 56px 20px 80px; }
-    header { margin-bottom: 28px; }
-    h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; }
-    h1 span { color: var(--accent); }
-    p.lead { margin: 0; color: var(--muted); }
-    .panel {
+    .shell { max-width: 900px; margin: 0 auto; padding: 0 24px 72px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .brand {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--faint);
+      font: 11px/1 var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .topbar-meta span + span { padding-left: 14px; border-left: 1px solid var(--line-soft); }
+    .hero { padding: 64px 0 32px; text-align: center; }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 6vw, 3.6rem);
+      font-weight: 600;
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ffffff 25%, #8f8f8f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sub {
+      margin: 18px 0 0;
+      color: var(--faint);
+      font: 12px/1.6 var(--mono);
+      letter-spacing: .01em;
+      text-transform: uppercase;
+    }
+    .card {
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      margin-bottom: 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .06),
+        0 24px 70px rgba(0, 0, 0, .45);
     }
+    .upload-card { padding: 16px; }
     .drop {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      padding: 20px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: #050505;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, box-shadow .15s;
+    }
+    .drop:hover { border-color: rgba(255, 255, 255, .28); background: #080808; }
+    .drop.drag {
+      border-color: var(--accent);
+      background: rgba(50, 145, 255, .08);
+      box-shadow: inset 0 0 0 1px rgba(50, 145, 255, .35);
+    }
+    .drop:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .empty-state {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 150px;
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      padding: 20px;
+      gap: 10px;
       text-align: center;
-      cursor: pointer;
-      transition: border-color .15s, background .15s;
+      pointer-events: none;
     }
-    .drop.drag { border-color: var(--accent); background: #1c2333; }
-    .drop input { display: none; }
-    .drop strong { font-weight: 600; }
-    .drop small { color: var(--muted); }
-    .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-top: 14px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-    select, button, input[type="password"] {
-      font: inherit;
+    .upload-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      background: #0a0a0a;
+    }
+    .empty-state strong { font-size: 15px; font-weight: 500; }
+    .empty-state small {
+      color: var(--faint);
+      font: 11px/1.5 var(--mono);
+      letter-spacing: .02em;
+      text-transform: uppercase;
+    }
+    .selected-state {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      cursor: default;
+    }
+    .preview-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 170px;
+      max-height: 300px;
+      overflow: hidden;
+      border: 1px solid var(--line-soft);
+      border-radius: 6px;
+      background: #0c0c0c;
+    }
+    .preview-wrap img { display: block; max-width: 100%; max-height: 300px; object-fit: contain; }
+    .file-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px 12px;
+      font: 12px/1.5 var(--mono);
+      color: var(--muted);
+    }
+    .file-meta .file-name {
       color: var(--text);
-      background: #12151b;
-      border: 1px solid var(--border);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .controls {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.grow { flex: 1; min-width: 200px; }
+    .field label, .check {
+      color: var(--faint);
+      font: 11px/1 var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    select, input[type="password"], input[readonly] {
+      font: 14px/1.4 var(--sans);
+      color: var(--text);
+      background-color: var(--panel);
+      border: 1px solid var(--line);
       border-radius: 8px;
-      padding: 9px 12px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    select, input[type="password"] {
+      height: 40px;
+      padding: 0 12px;
+    }
+    select {
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a1' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      cursor: pointer;
     }
     input[type="password"] {
       width: 100%;
-      min-width: 220px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
+      font: 13px/1.4 var(--mono);
     }
-    .grow { flex: 1; min-width: 220px; }
-    button { cursor: pointer; }
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #0b1020;
-      font-weight: 600;
-      padding: 10px 18px;
+    input::placeholder { color: var(--faint); }
+    select:focus-visible, input:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
-    button.primary:disabled { opacity: .55; cursor: wait; }
-    .status { margin-top: 14px; color: var(--muted); min-height: 22px; }
+    select:focus, input:focus { border-color: rgba(255, 255, 255, .35); }
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .check input[type="checkbox"] {
+      appearance: none;
+      display: grid;
+      place-content: center;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+    .check input[type="checkbox"]:checked { background: #ededed; border-color: #ededed; }
+    .check input[type="checkbox"]:checked::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 2px solid #000;
+      border-bottom: 2px solid #000;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .check input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn, .btn-primary {
+      font: 500 13px/1 var(--sans);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, color .15s, opacity .15s;
+    }
+    .btn {
+      height: 34px;
+      padding: 0 12px;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+    .btn:hover { background: var(--panel-hover); border-color: rgba(255, 255, 255, .28); }
+    .btn.danger:hover { color: var(--danger); border-color: rgba(255, 107, 107, .5); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-primary {
+      height: 40px;
+      padding: 0 18px;
+      color: #000;
+      background: #ededed;
+      border: 1px solid #ededed;
+      font-size: 14px;
+    }
+    .btn-primary:hover { background: #cccccc; border-color: #cccccc; }
+    .btn-primary:disabled { opacity: .55; cursor: progress; }
+    .hint {
+      margin: 12px 0 0;
+      color: var(--faint);
+      font: 11.5px/1.55 var(--mono);
+    }
+    .status {
+      min-height: 20px;
+      margin-top: 10px;
+      color: var(--muted);
+      font: 12px/1.5 var(--mono);
+    }
     .status.error { color: var(--danger); }
     .status.ok { color: var(--ok); }
-    .result { display: none; }
-    .result.visible { display: block; }
-    .result img {
-      display: block;
-      max-width: 100%;
-      max-height: 280px;
-      margin: 0 auto 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+    .result {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line-soft);
     }
-    .field { display: flex; gap: 8px; margin-top: 10px; }
-    .field input {
+    .result.visible { display: block; }
+    .result-head { display: flex; align-items: center; gap: 8px; }
+    .result-head .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .result-head h2 {
+      margin: 0;
+      font: 11px/1 var(--mono);
+      font-weight: 500;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .result-head h2:focus { outline: none; }
+    .result-preview {
+      display: flex;
+      justify-content: center;
+      margin-top: 12px;
+      padding: 10px;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      background: #050505;
+    }
+    .result-preview img { display: block; max-width: 100%; max-height: 220px; object-fit: contain; }
+    .copy-row { display: flex; gap: 8px; margin-top: 10px; }
+    .copy-row input {
       flex: 1;
       min-width: 0;
-      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--text);
-      background: #12151b;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
+      height: 38px;
+      padding: 0 12px;
+      font: 12.5px/1.4 var(--mono);
     }
-    .field button { padding: 9px 12px; }
-    .hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
-    code, pre {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 13px;
-    }
-    pre {
-      background: #0d1015;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      overflow-x: auto;
-      margin: 10px 0 0;
-    }
-    h2 { font-size: 16px; margin: 0 0 10px; }
-    a { color: var(--accent); }
-    .muted { color: var(--muted); }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 1px 8px;
+    .copy-row .btn { height: 38px; }
+    .api { margin-top: 16px; overflow: hidden; }
+    .api summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
       color: var(--muted);
-      margin-left: 8px;
-      vertical-align: middle;
+      font-size: 13px;
+      cursor: pointer;
+      list-style: none;
+    }
+    .api summary::-webkit-details-marker { display: none; }
+    .api summary::after { content: "+"; font-family: var(--mono); color: var(--faint); }
+    .api[open] summary::after { content: "\2212"; }
+    .api summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+    .api-body { padding: 0 16px 16px; }
+    .api-body p { margin: 0; color: var(--muted); font-size: 13px; }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid var(--line-soft);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+    .code-block { margin-top: 12px; }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--faint);
+      font: 11px/1 var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .btn-small { height: 26px; padding: 0 8px; font-size: 11px; }
+    pre {
+      margin: 6px 0 0;
+      padding: 12px;
+      overflow-x: auto;
+      color: #d4d4d4;
+      background: #050505;
+      border: 1px solid var(--line-soft);
+      border-radius: 8px;
+      font: 12px/1.6 var(--mono);
+    }
+    @media (max-width: 640px) {
+      .shell { padding: 0 16px 56px; }
+      .topbar-meta span:first-child { display: none; }
+      .hero { padding: 44px 0 26px; }
+      .drop { min-height: 200px; }
+      .preview-wrap, .preview-wrap img { max-height: 220px; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .field.grow { min-width: 0; }
+      .check, .btn-primary { width: 100%; justify-content: center; }
+      .btn-primary { margin-top: 4px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: .01ms !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>im<span>go</span></h1>
-    <p class="lead">Upload an image, get a URL. Maximum size {{MAX_UPLOAD}}. An API key is required.</p>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="/">imgo</a>
+    <div class="topbar-meta">
+      <span>max {{MAX_UPLOAD}}</span>
+      <span>API key required</span>
+    </div>
   </header>
 
-  <section class="panel">
-    <form id="upload-form">
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" required>
-        <strong>Drop an image or click to choose</strong>
-        <small>PNG, JPEG, GIF, WebP or AVIF</small>
-      </label>
+  <main>
+    <section class="hero">
+      <h1>Drop an image.<br>Copy the URL.</h1>
+      <p class="sub">POST /upload · {{MIME_LABELS}} · up to {{MAX_UPLOAD}}</p>
+    </section>
 
-      <div class="row">
-        <div>
-          <label for="expires">Expires</label>
-          <select id="expires" name="expires">{{EXPIRY_OPTIONS}}</select>
+    <section class="card upload-card">
+      <form id="upload-form" novalidate>
+        <div class="drop" id="drop">
+          <input type="file" id="file" class="sr-only" accept="{{ACCEPT_MIME}}">
+          <div class="empty-state" id="empty-state">
+            <span class="upload-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"></path>
+                <path d="M7 9l5-5 5 5"></path>
+                <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path>
+              </svg>
+            </span>
+            <strong>Drop an image or click to choose</strong>
+            <small>{{MIME_LABELS}} · max {{MAX_UPLOAD}}</small>
+          </div>
+          <div class="selected-state" id="selected-state" hidden>
+            <div class="preview-wrap">
+              <img id="selected-preview" alt="Selected image preview">
+            </div>
+            <div class="file-meta">
+              <span class="file-name" id="file-name"></span>
+              <span id="file-size"></span>
+              <span id="file-type"></span>
+            </div>
+            <div class="file-actions">
+              <button type="button" class="btn" id="change-file">Change</button>
+              <button type="button" class="btn danger" id="remove-file">Remove</button>
+            </div>
+          </div>
         </div>
-        <div class="grow">
-          <label for="api-key">API key</label>
-          <input type="password" id="api-key" placeholder="imgo_..." autocomplete="off" spellcheck="false" required>
+
+        <div class="controls">
+          <div class="field">
+            <label for="expires">Expires</label>
+            <select id="expires" name="expires">{{EXPIRY_OPTIONS}}</select>
+          </div>
+          <div class="field grow">
+            <label for="api-key">API key</label>
+            <input type="password" id="api-key" placeholder="imgo_..." autocomplete="off" spellcheck="false" required>
+          </div>
+          <label class="check" for="privacy">
+            <input type="checkbox" id="privacy"{{PRIVACY_CHECKED}}>
+            <span>Strip metadata</span>
+          </label>
+          <button class="btn-primary" type="submit" id="submit">Upload</button>
         </div>
-        <button class="primary" type="submit" id="submit">Upload</button>
-      </div>
-      <p class="hint">The key is sent only to the API host and is never stored by this page.</p>
-    </form>
-    <div class="status" id="status"></div>
-  </section>
+        <p class="hint">The API key is sent only to this host and is never stored by the page. Metadata stripping removes EXIF/XMP/IPTC and serves files as &lt;id&gt;.&lt;ext&gt;.</p>
+      </form>
 
-  <section class="panel result" id="result">
-    <h2>Uploaded</h2>
-    <img id="preview" alt="Uploaded image preview">
-    <div class="field">
-      <input id="url" readonly>
-      <button type="button" data-copy="url">Copy</button>
-    </div>
-    <div class="field">
-      <input id="delete-token" readonly placeholder="delete token">
-      <button type="button" data-copy="delete-token">Copy</button>
-    </div>
-    <p class="hint">Keep the delete token to remove the image later. It is shown only once.</p>
-  </section>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
 
-  <section class="panel">
-    <h2>API</h2>
-    <p class="muted">Uploads require an API key. Create one on the server with
-      <code>imgo keys create --name my-client</code>, then:</p>
+      <section class="result" id="result" aria-labelledby="result-title">
+        <div class="result-head">
+          <span class="dot" aria-hidden="true"></span>
+          <h2 id="result-title" tabindex="-1">Uploaded</h2>
+        </div>
+        <div class="result-preview" id="result-preview">
+          <img id="preview" alt="Uploaded image preview">
+        </div>
+        <div class="copy-row">
+          <input id="url" readonly aria-label="Image URL">
+          <button type="button" class="btn" data-copy="url">Copy</button>
+        </div>
+        <div class="copy-row">
+          <input id="delete-token" readonly placeholder="Delete token" aria-label="Delete token">
+          <button type="button" class="btn" data-copy="delete-token" id="copy-token">Copy</button>
+        </div>
+        <p class="hint" id="result-hint">Keep the delete token to remove the image later. It is shown only once.</p>
+      </section>
+    </section>
+
+    <details class="card api" id="api">
+      <summary>API examples</summary>
+      <div class="api-body">
+        <p>Create a key with <code>imgo keys create --name my-client</code>, then upload with <code>curl</code>:</p>
+        <div class="code-block">
+          <div class="code-head">
+            <span>Upload</span>
+            <button type="button" class="btn btn-small" data-copy-code>Copy</button>
+          </div>
 <pre>curl -H "Authorization: Bearer $IMGO_KEY" \
   -F "file=@photo.png" -F "expires=7d" {{API_URL}}/upload</pre>
-    <p class="muted" style="margin-top:12px">JSON response:</p>
+        </div>
+        <div class="code-block">
+          <div class="code-head">
+            <span>JSON response</span>
+            <button type="button" class="btn btn-small" data-copy-code>Copy</button>
+          </div>
 <pre>curl -H "Authorization: Bearer $IMGO_KEY" \
   -H "Accept: application/json" \
   -F "file=@photo.png" {{API_URL}}/upload</pre>
-    <p class="muted" style="margin-top:12px">Delete an upload:</p>
+        </div>
+        <div class="code-block">
+          <div class="code-head">
+            <span>Delete</span>
+            <button type="button" class="btn btn-small" data-copy-code>Copy</button>
+          </div>
 <pre>curl -X DELETE -H "X-Delete-Token: &lt;delete-token&gt;" \
   {{FILES_URL}}/&lt;id&gt;</pre>
-  </section>
-</main>
+        </div>
+      </div>
+    </details>
+  </main>
+</div>
 
 <script>
-  const form = document.getElementById('upload-form');
-  const fileInput = document.getElementById('file');
-  const apiKeyInput = document.getElementById('api-key');
-  const drop = document.getElementById('drop');
-  const status = document.getElementById('status');
-  const result = document.getElementById('result');
-  const submit = document.getElementById('submit');
-  const preview = document.getElementById('preview');
+  (() => {
+    const form = document.getElementById('upload-form');
+    const fileInput = document.getElementById('file');
+    const drop = document.getElementById('drop');
+    const emptyState = document.getElementById('empty-state');
+    const selectedState = document.getElementById('selected-state');
+    const selectedPreview = document.getElementById('selected-preview');
+    const fileName = document.getElementById('file-name');
+    const fileSize = document.getElementById('file-size');
+    const fileType = document.getElementById('file-type');
+    const changeButton = document.getElementById('change-file');
+    const removeButton = document.getElementById('remove-file');
+    const apiKeyInput = document.getElementById('api-key');
+    const expiresSelect = document.getElementById('expires');
+    const privacyCheck = document.getElementById('privacy');
+    const submit = document.getElementById('submit');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+    const resultTitle = document.getElementById('result-title');
+    const resultPreview = document.getElementById('result-preview');
+    const preview = document.getElementById('preview');
+    const urlInput = document.getElementById('url');
+    const tokenInput = document.getElementById('delete-token');
+    const tokenCopy = document.getElementById('copy-token');
+    const resultHint = document.getElementById('result-hint');
 
-  function setStatus(message, kind) {
-    status.textContent = message || '';
-    status.className = 'status' + (kind ? ' ' + kind : '');
-  }
+    const MAX_BYTES = Number('{{MAX_UPLOAD_BYTES}}');
+    const ALLOWED_TYPES = '{{ACCEPT_MIME}}'
+      .split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  ['dragenter', 'dragover'].forEach((event) => {
-    drop.addEventListener(event, (e) => { e.preventDefault(); drop.classList.add('drag'); });
-  });
-  ['dragleave', 'drop'].forEach((event) => {
-    drop.addEventListener(event, (e) => { e.preventDefault(); drop.classList.remove('drag'); });
-  });
-  drop.addEventListener('drop', (e) => {
-    if (e.dataTransfer.files && e.dataTransfer.files.length) {
-      fileInput.files = e.dataTransfer.files;
-      setStatus('Selected: ' + e.dataTransfer.files[0].name);
+    let selectedFile = null;
+    let previewUrl = null;
+
+    function setStatus(message, kind) {
+      status.textContent = message || '';
+      status.className = 'status' + (kind ? ' ' + kind : '');
     }
-  });
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!fileInput.files.length) {
-      setStatus('Choose an image first.', 'error');
-      return;
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes)) return '';
+      if (bytes < 1024) return bytes + ' B';
+      const units = ['KB', 'MB', 'GB'];
+      let value = bytes / 1024;
+      let index = 0;
+      while (value >= 1024 && index < units.length - 1) {
+        value /= 1024;
+        index += 1;
+      }
+      return (value >= 10 ? value.toFixed(0) : value.toFixed(1)) + ' ' + units[index];
     }
 
-    const apiKey = apiKeyInput.value.trim();
-    if (!apiKey) {
-      setStatus('Enter your API key.', 'error');
-      apiKeyInput.focus();
-      return;
+    function clearSelection() {
+      selectedFile = null;
+      fileInput.value = '';
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+      }
+      selectedPreview.removeAttribute('src');
+      selectedState.hidden = true;
+      emptyState.hidden = false;
     }
 
-    const data = new FormData();
-    data.append('file', fileInput.files[0]);
-    data.append('expires', document.getElementById('expires').value);
+    function setFile(file) {
+      if (!file) return;
+      const type = (file.type || '').toLowerCase();
+      if (type && ALLOWED_TYPES.length && !ALLOWED_TYPES.includes(type)) {
+        clearSelection();
+        setStatus('Unsupported type ' + file.type + '. Allowed: ' + ALLOWED_TYPES.join(', ') + '.', 'error');
+        return;
+      }
+      if (Number.isFinite(MAX_BYTES) && MAX_BYTES > 0 && file.size > MAX_BYTES) {
+        clearSelection();
+        setStatus('Image is ' + formatBytes(file.size) + '; maximum is ' + formatBytes(MAX_BYTES) + '.', 'error');
+        return;
+      }
+      selectedFile = file;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      selectedPreview.src = previewUrl;
+      fileName.textContent = file.name || 'image';
+      fileSize.textContent = formatBytes(file.size);
+      fileType.textContent = file.type || 'image';
+      emptyState.hidden = true;
+      selectedState.hidden = false;
+      result.classList.remove('visible');
+      setStatus('');
+    }
 
-    submit.disabled = true;
-    setStatus('Uploading...');
-    result.classList.remove('visible');
+    fileInput.addEventListener('click', (event) => event.stopPropagation());
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
 
-    try {
-      // Relative URL: the page always talks to the host that served it, so the
-      // UI also works through tunnels and reverse proxies without extra config.
-      const response = await fetch('/upload?format=json', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + apiKey },
-        body: data,
+    drop.addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      fileInput.click();
+    });
+
+    changeButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      fileInput.click();
+    });
+    removeButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      clearSelection();
+      setStatus('Image removed.');
+    });
+
+    ['dragenter', 'dragover'].forEach((type) => {
+      drop.addEventListener(type, (event) => {
+        event.preventDefault();
+        drop.classList.add('drag');
       });
-      const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload?.error?.message || 'Upload failed');
+    });
+    ['dragleave', 'drop'].forEach((type) => {
+      drop.addEventListener(type, (event) => {
+        event.preventDefault();
+        drop.classList.remove('drag');
+      });
+    });
+    drop.addEventListener('drop', (event) => {
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (files && files.length) setFile(files[0]);
+    });
+
+    async function copyText(text, button, fallbackInput) {
+      const original = button.dataset.label || button.textContent;
+      button.dataset.label = original;
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = original; }, 1400);
+      } catch (_) {
+        if (fallbackInput) {
+          fallbackInput.focus();
+          fallbackInput.select();
+        }
+      }
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!selectedFile) {
+        setStatus('Choose an image first.', 'error');
+        fileInput.focus();
+        return;
+      }
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        setStatus('Enter your API key.', 'error');
+        apiKeyInput.focus();
+        return;
       }
 
-      document.getElementById('url').value = payload.url;
-      const tokenInput = document.getElementById('delete-token');
-      tokenInput.value = payload.delete_token || '(already uploaded; token not available)';
-      const image = new Image();
-      image.onload = () => {
-        preview.src = payload.url;
-        preview.style.display = 'block';
-      };
-      image.onerror = () => { preview.style.display = 'none'; };
-      image.src = payload.url;
+      const data = new FormData();
+      data.append('file', selectedFile);
+      data.append('expires', expiresSelect.value);
+      data.append('privacy', privacyCheck.checked ? '1' : '0');
 
-      result.classList.add('visible');
-      setStatus(payload.deduplicated ? 'Already uploaded. Reused existing URL.' : 'Done.', 'ok');
-    } catch (error) {
-      setStatus(error.message || 'Upload failed', 'error');
-    } finally {
-      submit.disabled = false;
-    }
-  });
+      submit.disabled = true;
+      submit.textContent = 'Uploading…';
+      setStatus('Uploading…');
+      result.classList.remove('visible');
 
-  document.querySelectorAll('button[data-copy]').forEach((button) => {
-    button.addEventListener('click', async () => {
-      const input = document.getElementById(button.dataset.copy);
-      if (!input.value) return;
       try {
-        await navigator.clipboard.writeText(input.value);
-        const original = button.textContent;
-        button.textContent = 'Copied';
-        setTimeout(() => { button.textContent = original; }, 1200);
-      } catch (_) {
-        input.select();
+        // Relative URL: the page always talks to the host that served it, so the
+        // UI also works through tunnels and reverse proxies without extra config.
+        const response = await fetch('/upload?format=json', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + apiKey },
+          body: data,
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error((payload && payload.error && payload.error.message) || 'Upload failed (' + response.status + ')');
+        }
+
+        urlInput.value = payload.url;
+        const hasToken = Boolean(payload.delete_token);
+        tokenInput.value = hasToken ? payload.delete_token : '';
+        tokenInput.placeholder = hasToken ? 'Delete token' : 'Not available for this upload';
+        tokenCopy.disabled = !hasToken;
+        resultHint.hidden = !hasToken;
+        resultTitle.textContent = payload.deduplicated ? 'Already uploaded' : 'Uploaded';
+
+        const probe = new Image();
+        probe.onload = () => {
+          preview.src = payload.url;
+          resultPreview.hidden = false;
+        };
+        probe.onerror = () => {
+          preview.removeAttribute('src');
+          resultPreview.hidden = true;
+        };
+        probe.src = payload.url;
+
+        result.classList.add('visible');
+        setStatus(payload.deduplicated ? 'Already uploaded. Reused existing URL.' : 'Done.', 'ok');
+        clearSelection();
+        resultTitle.focus({ preventScroll: true });
+        result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+      } catch (error) {
+        setStatus(error.message || 'Upload failed', 'error');
+      } finally {
+        submit.disabled = false;
+        submit.textContent = 'Upload';
       }
     });
-  });
+
+    document.querySelectorAll('button[data-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const input = document.getElementById(button.dataset.copy);
+        if (!input || !input.value || button.disabled) return;
+        await copyText(input.value, button, input);
+      });
+    });
+
+    document.querySelectorAll('button[data-copy-code]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const code = button.closest('.code-block')?.querySelector('pre')?.innerText ?? '';
+        if (!code) return;
+        await copyText(code, button);
+      });
+    });
+  })();
 </script>
 </body>
 </html>
