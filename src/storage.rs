@@ -54,6 +54,14 @@ impl Storage {
         self.tmp.join(format!("{}.part", nanoid::nanoid!(21)))
     }
 
+    /// Returns whether the blob exists and has the expected size.
+    pub async fn blob_is_intact(&self, sha256: &str, expected_size: u64) -> bool {
+        match tokio::fs::metadata(self.blob_path(sha256)).await {
+            Ok(metadata) => metadata.is_file() && metadata.len() == expected_size,
+            Err(_) => false,
+        }
+    }
+
     /// Moves a finished temp file into the blob store.
     ///
     /// Caller must hold `self.lock`. Returns `true` when the blob was newly
@@ -65,19 +73,30 @@ impl Storage {
             let _ = tokio::fs::remove_file(temp).await;
             return Ok(false);
         }
+        self.move_into_place(temp, &destination).await?;
+        Ok(true)
+    }
 
+    /// Writes `temp` over the blob path, replacing a missing or truncated file.
+    ///
+    /// Caller must hold `self.lock`.
+    pub async fn restore_blob(&self, sha256: &str, temp: &Path) -> std::io::Result<()> {
+        self.move_into_place(temp, &self.blob_path(sha256)).await
+    }
+
+    async fn move_into_place(&self, temp: &Path, destination: &Path) -> std::io::Result<()> {
         if let Some(parent) = destination.parent() {
             tokio::fs::create_dir_all(parent).await?;
         }
-        match tokio::fs::rename(temp, &destination).await {
-            Ok(()) => Ok(true),
+        match tokio::fs::rename(temp, destination).await {
+            Ok(()) => Ok(()),
             Err(rename_error) => {
                 // `tmp_dir` and `blobs_dir` may live on different filesystems,
                 // where rename(2) fails with EXDEV. Fall back to a copy.
-                match tokio::fs::copy(temp, &destination).await {
+                match tokio::fs::copy(temp, destination).await {
                     Ok(_) => {
                         let _ = tokio::fs::remove_file(temp).await;
-                        Ok(true)
+                        Ok(())
                     }
                     Err(copy_error) => Err(std::io::Error::new(
                         copy_error.kind(),
