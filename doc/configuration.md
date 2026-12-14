@@ -84,6 +84,7 @@ verbosity (see [Operations](operations.md#logs)).
 | `IMGO__UPLOAD__DEFAULT_EXPIRY` | `upload.default_expiry` | string | `30d` |
 | `IMGO__UPLOAD__ALLOWED_EXPIRIES` | `upload.allowed_expiries` | list | `1h,1d,7d,30d,365d` |
 | `IMGO__UPLOAD__ALLOW_NO_EXPIRY` | `upload.allow_no_expiry` | boolean | `false` |
+| `IMGO__UPLOAD__PRIVACY` | `upload.privacy` | boolean | `true` |
 | `IMGO__DEDUP__MODE` | `dedup.mode` | enum | `per_uploader` |
 | `IMGO__RATE_LIMIT__UPLOAD_PER_MINUTE` | `rate_limit.upload_per_minute` | integer | `10` |
 | `IMGO__RATE_LIMIT__UPLOAD_BURST` | `rate_limit.upload_burst` | integer | `5` |
@@ -114,6 +115,7 @@ verbosity (see [Operations](operations.md#logs)).
 | `[upload]` | `allowed_expiries` | Accepted `expires` values. |
 | `[upload]` | `default_expiry` | Used when `expires` is omitted (must be allowed). |
 | `[upload]` | `allow_no_expiry` | Allow `expires=never`. |
+| `[upload]` | `privacy` | Strip metadata and use `<id>.<ext>` filenames (default `true`). |
 | `[dedup]` | `mode` | `off`, `per_uploader` or `global`. |
 | `[rate_limit]` | `upload_per_minute`, `upload_burst` | Per-key limits (0 disables). |
 | `[retention]` | `cleanup_interval_secs` | Background cleanup interval. |
@@ -159,6 +161,28 @@ With fixed values every generated link uses that base regardless of the
 request's `Host`. Nothing is restricted; it only decides which domain appears
 in returned URLs and in the landing-page examples. If the domain changes you
 must edit the config and restart (use `"auto"` to avoid that).
+
+## Privacy mode
+
+`upload.privacy` is enabled by default:
+
+- EXIF, XMP, IPTC, comments and ICC profiles are removed without re-encoding
+  the pixels from PNG, JPEG, WebP and GIF files. JPEG and WebP keep only a
+  minimal EXIF Orientation tag when the image relied on it (values 2-8), so
+  photos still display upright. AVIF and SVG are currently stored unchanged.
+- The original filename is not stored; downloads use `<id>.<ext>`, matching the
+  URL.
+- The SHA-256 used for deduplication and `ETag` is computed after stripping, so
+  two copies of the same image with different metadata deduplicate together.
+
+Override it per upload with `privacy=0` (keep metadata and filename) or
+`privacy=1` (strip), as a multipart field or a query parameter:
+
+```bash
+curl -H "Authorization: Bearer $IMGO_KEY" \
+  -F "file=@photo.jpg" -F "privacy=0" \
+  https://imgo.example.com/upload
+```
 
 ## Validation rules
 

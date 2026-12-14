@@ -131,6 +131,8 @@ pub struct UploadConfig {
     pub default_expiry: String,
     pub allowed_expiries: Vec<String>,
     pub allow_no_expiry: bool,
+    /// Strip image metadata and drop the original filename on upload.
+    pub privacy: bool,
     /// `allowed_expiries` parsed to seconds, filled by [`Config::normalize`].
     #[serde(skip)]
     pub allowed_expiry_secs: Vec<i64>,
@@ -156,6 +158,7 @@ impl Default for UploadConfig {
                 "365d".into(),
             ],
             allow_no_expiry: false,
+            privacy: true,
             allowed_expiry_secs: Vec::new(),
         }
     }
@@ -635,6 +638,7 @@ mod tests {
             ("IMGO__UPLOAD__ALLOWED_EXPIRIES", "1h,7d,30d"),
             ("IMGO__STORAGE__FSYNC", "false"),
             ("IMGO__DEDUP__MODE", "global"),
+            ("IMGO__UPLOAD__PRIVACY", "false"),
         ] {
             env.insert(key.to_string(), value.to_string());
         }
@@ -663,6 +667,7 @@ mod tests {
         assert_eq!(cfg.upload.allowed_expiries, ["1h", "7d", "30d"]);
         assert!(!cfg.storage.fsync);
         assert_eq!(cfg.dedup.mode, DedupMode::Global);
+        assert!(!cfg.upload.privacy);
     }
 
     #[test]

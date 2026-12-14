@@ -30,6 +30,7 @@ Fields:
 | `file` | yes | The image. Only `upload.allowed_mime` types are accepted, detected by content (magic bytes), never by filename. |
 | `expires` | no | One of `upload.allowed_expiries` (`1h`, `7d`, `30d`, ...) or `never` when enabled. Defaults to `upload.default_expiry`. |
 | `format` | no | `json` forces the JSON response. |
+| `privacy` | no | `1`/`true` strips metadata and the original filename; `0`/`false` keeps them. Defaults to `upload.privacy` (always enabled by default). Can also be passed as a query parameter. |
 
 The response is plain text (`URL\n`) by default, compatible with `0x0.st`.
 Send `Accept: application/json` or `?format=json` for JSON.
@@ -95,7 +96,8 @@ The response includes:
 - `Access-Control-Allow-Origin: *` and
   `Cross-Origin-Resource-Policy: cross-origin`, so images can be embedded
   anywhere.
-- `Content-Disposition` with a sanitized filename (`inline`, or `attachment`
+- `Content-Disposition` with `<id>.<ext>` in privacy mode, or the sanitized
+  original filename when the upload used `privacy=0` (`inline`, or `attachment`
   for SVG).
 
 A matching `If-None-Match` (or `If-Modified-Since`) returns `304 Not Modified`

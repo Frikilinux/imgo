@@ -67,6 +67,9 @@ allow_svg = false
 default_expiry = "30d"
 allowed_expiries = ["1h", "1d", "7d", "30d", "365d"]
 allow_no_expiry = false
+# Strip EXIF/XMP/IPTC/comments/ICC on upload and serve files as "<id>.<ext>"
+# without storing the original filename. Override per upload with privacy=0|1.
+privacy = true
 
 [dedup]
 # "off" | "per_uploader" | "global"

@@ -19,6 +19,7 @@ use tokio::io::AsyncWriteExt;
 use crate::config::DedupMode;
 use crate::error::AppError;
 use crate::image;
+use crate::metadata;
 use crate::models::FileRow;
 use crate::security;
 use crate::state::AppState;
@@ -28,6 +29,7 @@ const PREFIX_LIMIT: usize = 64 * 1024;
 #[derive(Debug, Default, Deserialize)]
 pub struct UploadQuery {
     pub format: Option<String>,
+    pub privacy: Option<String>,
 }
 
 #[derive(Debug)]
@@ -52,6 +54,7 @@ struct ReceivedUpload {
     original_name: Option<String>,
     expires_param: Option<String>,
     format_param: Option<String>,
+    privacy_param: Option<String>,
 }
 
 impl ReceivedUpload {
@@ -118,7 +121,7 @@ pub async fn upload(
         }
     })?;
 
-    let received = receive(&state, multipart, cfg.server.max_upload_bytes).await?;
+    let mut received = receive(&state, multipart, cfg.server.max_upload_bytes).await?;
 
     let detected = image::detect(&received.prefix, cfg.upload.allow_svg)
         .map_err(AppError::UnsupportedMedia)?;
@@ -133,6 +136,24 @@ pub async fn upload(
         .upload
         .resolve_expiry(received.expires_param.as_deref())
         .map_err(|error| AppError::BadRequest(error.to_string()))?;
+
+    let requested_privacy = received
+        .privacy_param
+        .as_deref()
+        .or(query.privacy.as_deref())
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let privacy = match requested_privacy {
+        None => cfg.upload.privacy,
+        Some(value) => parse_privacy(value).ok_or_else(|| {
+            AppError::BadRequest(format!(
+                "invalid privacy value '{value}': expected true/false or 1/0"
+            ))
+        })?,
+    };
+    if privacy {
+        apply_privacy(&state, &mut received, &detected.mime).await?;
+    }
 
     let requested_format = received.format_param.as_deref().or(query.format.as_deref());
     let wants_json = wants_json(&headers, requested_format);
@@ -264,6 +285,7 @@ async fn receive(
     let mut original_name: Option<String> = None;
     let mut expires_param: Option<String> = None;
     let mut format_param: Option<String> = None;
+    let mut privacy_param: Option<String> = None;
     let mut got_file = false;
 
     while let Some(field) = multipart.next_field().await? {
@@ -292,6 +314,9 @@ async fn receive(
             }
             "format" if format_param.is_none() => {
                 format_param = Some(read_text_field(field, 16).await?);
+            }
+            "privacy" if privacy_param.is_none() => {
+                privacy_param = Some(read_text_field(field, 16).await?);
             }
             _ => {
                 // Drain unknown fields (and duplicate file fields) so the
@@ -327,7 +352,52 @@ async fn receive(
         original_name,
         expires_param,
         format_param,
+        privacy_param,
     })
+}
+
+fn parse_privacy(value: &str) -> Option<bool> {
+    match value.to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// Replaces the uploaded temp file with a metadata-stripped copy and drops
+/// the original filename. The hash and size are recomputed over the cleaned
+/// bytes so deduplication and ETags reflect what is actually served.
+async fn apply_privacy(
+    state: &AppState,
+    received: &mut ReceivedUpload,
+    mime: &str,
+) -> Result<(), AppError> {
+    let raw = tokio::fs::read(received.temp_path()).await?;
+    let cleaned = metadata::strip(mime, &raw);
+    received.original_name = None;
+    if cleaned == raw {
+        return Ok(());
+    }
+
+    let temp_path = state.storage.temp_path();
+    let guard = TempGuard {
+        path: temp_path.clone(),
+    };
+    let mut file = tokio::fs::File::create(&temp_path).await?;
+    file.write_all(&cleaned).await?;
+    file.flush().await?;
+    if state.cfg.storage.fsync {
+        file.sync_data().await?;
+    }
+    drop(file);
+
+    let mut hasher = Sha256::new();
+    hasher.update(&cleaned);
+    received.guard = guard;
+    received.sha256 = hex::encode(hasher.finalize());
+    received.size = cleaned.len();
+    received.prefix = cleaned[..cleaned.len().min(PREFIX_LIMIT)].to_vec();
+    Ok(())
 }
 
 async fn find_duplicate(

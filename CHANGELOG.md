@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Privacy mode (`upload.privacy = true` by default): uploads have EXIF, XMP,
+  IPTC, comments and ICC metadata stripped losslessly from PNG, JPEG, WebP and
+  GIF files (JPEG/WebP keep only a minimal EXIF Orientation tag when needed),
+  and the original filename is no longer stored; downloads use `<id>.<ext>`.
+  Override per upload with `privacy=0` (keep metadata and filename) or
+  `privacy=1`, as a multipart field or query parameter.
+
 ## [0.1.1] - 2026-12-13
 
 ### Fixed

@@ -5,6 +5,7 @@ mod config;
 mod db;
 mod error;
 mod image;
+mod metadata;
 mod models;
 mod ratelimit;
 mod routes;

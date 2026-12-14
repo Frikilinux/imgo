@@ -22,6 +22,17 @@ const PNG: &[u8] = &[
     0x42, 0x60, 0x82,
 ];
 
+fn png_with_text(text: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    out.extend_from_slice(&PNG[..33]); // signature + IHDR
+    out.extend_from_slice(&(text.len() as u32).to_be_bytes());
+    out.extend_from_slice(b"tEXt");
+    out.extend_from_slice(text);
+    out.extend_from_slice(&[0, 0, 0, 0]);
+    out.extend_from_slice(&PNG[33..]);
+    out
+}
+
 async fn test_state_with(configure: impl FnOnce(&mut Config)) -> (AppState, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().join("data");
@@ -575,4 +586,107 @@ async fn rate_limit_returns_429_with_retry_after() {
     assert_eq!(reply.status, StatusCode::TOO_MANY_REQUESTS);
     assert!(reply.headers.contains_key(header::RETRY_AFTER));
     assert_eq!(reply.json()["error"]["code"], "too_many_requests");
+}
+
+#[tokio::test]
+async fn privacy_strips_metadata_and_filename_by_default() {
+    let (state, _dir) = test_state().await;
+    let key = create_key(&state).await;
+    let app = crate::routes::router(state.clone());
+
+    let dirty = png_with_text(b"Comment\0secret");
+    let request = upload_request_with(
+        "boundary-privacy",
+        &[],
+        "secret-name.png",
+        &dirty,
+        Some(&key),
+    );
+    let reply = call(&app, request).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.json());
+    let id = reply.json()["id"].as_str().unwrap().to_string();
+
+    let stored: Option<String> = sqlx::query_scalar("SELECT original_name FROM files WHERE id = ?")
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    assert!(stored.is_none());
+
+    let request = Request::builder()
+        .uri(format!("/{id}.png"))
+        .body(Body::empty())
+        .unwrap();
+    let served = call(&app, request).await;
+    assert_eq!(served.status, StatusCode::OK);
+    assert_eq!(served.body, PNG);
+    assert_eq!(
+        served.headers[header::CONTENT_DISPOSITION],
+        format!("inline; filename=\"{id}.png\"")
+    );
+
+    // Different metadata with the same pixels cleans to the same bytes, so
+    // the second upload is deduplicated.
+    let other = png_with_text(b"Other\0more");
+    let request = upload_request_with("boundary-privacy-2", &[], "other.png", &other, Some(&key));
+    let again = call(&app, request).await;
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(again.json()["id"], id);
+    assert_eq!(again.json()["deduplicated"], true);
+}
+
+#[tokio::test]
+async fn privacy_can_be_disabled_per_upload() {
+    let (state, _dir) = test_state().await;
+    let key = create_key(&state).await;
+    let app = crate::routes::router(state.clone());
+
+    let dirty = png_with_text(b"Comment\0secret");
+    let request = upload_request_with(
+        "boundary-privacy-off",
+        &[("privacy", "0")],
+        "keep.png",
+        &dirty,
+        Some(&key),
+    );
+    let reply = call(&app, request).await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.json());
+    let id = reply.json()["id"].as_str().unwrap().to_string();
+
+    let stored: Option<String> = sqlx::query_scalar("SELECT original_name FROM files WHERE id = ?")
+        .bind(&id)
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+    assert_eq!(stored.as_deref(), Some("keep.png"));
+
+    let request = Request::builder()
+        .uri(format!("/{id}.png"))
+        .body(Body::empty())
+        .unwrap();
+    let served = call(&app, request).await;
+    assert_eq!(served.status, StatusCode::OK);
+    assert_eq!(served.body, dirty);
+    assert_eq!(
+        served.headers[header::CONTENT_DISPOSITION],
+        "inline; filename=\"keep.png\""
+    );
+}
+
+#[tokio::test]
+async fn privacy_rejects_invalid_values() {
+    let (state, _dir) = test_state().await;
+    let key = create_key(&state).await;
+    let app = crate::routes::router(state.clone());
+
+    let request = upload_request_with(
+        "boundary-privacy-bad",
+        &[("privacy", "maybe")],
+        "test.png",
+        PNG,
+        Some(&key),
+    );
+    let reply = call(&app, request).await;
+    assert_eq!(reply.status, StatusCode::BAD_REQUEST);
+    assert_eq!(reply.json()["error"]["code"], "bad_request");
 }

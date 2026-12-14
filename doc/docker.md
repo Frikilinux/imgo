@@ -56,6 +56,10 @@ services:
       # Expiration for uploads that omit "expires".
       # Must be one of upload.allowed_expiries.
       # IMGO__UPLOAD__DEFAULT_EXPIRY: "30d"
+
+      # Strip EXIF/XMP/IPTC/ICC metadata and serve files as "<id>.<ext>"
+      # instead of the original filename (default true).
+      # IMGO__UPLOAD__PRIVACY: "true"
     volumes:
       # Optional: mount a config file. It overrides the built-in defaults;
       # the environment variables above still override the file.
