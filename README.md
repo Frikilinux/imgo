@@ -3,6 +3,8 @@
 A minimal, API-key-only image hosting API in the style of `0x0.st`, written in
 Rust with `axum`, SQLite and local disk storage.
 
+![imgo web interface](https://ik.imagekit.io/zotta/Assets/imgo_webui.png)
+
 ## Documentation
 
 - [Configuration](doc/configuration.md) — every option and every environment
