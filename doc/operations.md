@@ -15,10 +15,12 @@ Add `--config /path/to/config.toml` to use a configuration file outside the
 current directory (without it, `./config.toml` is loaded when present, otherwise
 the built-in defaults plus environment variables are used).
 
-The landing page has a field for the API key and sends it as a bearer token to
-the same origin. The key is never stored by the page. It also includes a
-metadata-stripping toggle that mirrors `upload.privacy` and shows a preview of
-the selected image. The page uses the browser's built-in system fonts only.
+The landing page has tabs to upload and delete images. The upload tab takes an
+API key and sends it as a bearer token to the same origin; the key is never
+stored by the page. It includes a metadata-stripping toggle that mirrors
+`upload.privacy` and shows a preview of the selected image. The delete tab
+removes an image given its URL or ID plus the delete token. The page uses the
+browser's built-in system fonts only.
 
 `keys list` shows the numeric id, name, key prefix, creation date, last use and
 whether the key is active. Hashes and secrets are never displayed.

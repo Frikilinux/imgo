@@ -703,6 +703,13 @@ async fn landing_page_renders_upload_ui() {
     assert!(page.contains("id=\"file-name\""));
     assert!(page.contains("id=\"privacy\" checked"));
     assert!(page.contains("Number('20000000')"));
+    assert!(page.contains("id=\"tab-upload\""));
+    assert!(page.contains("id=\"tab-delete\""));
+    assert!(page.contains("id=\"delete-form\""));
+    assert!(page.contains("id=\"delete-url\""));
+    assert!(page.contains("id=\"delete-token-input\""));
+    assert!(page.contains("id=\"expiry-menu\""));
+    assert!(page.contains("id=\"api-toggle\""));
 }
 
 #[tokio::test]

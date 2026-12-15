@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Delete tab on the landing page: remove an image by URL or ID and delete
+  token without using the CLI.
+
+### Changed
+
+- Compact 32px buttons and inputs on the landing page, framed input borders,
+  a custom expiry dropdown, a tab switcher for Upload/Delete, and a collapsed
+  "Show more" API examples section.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

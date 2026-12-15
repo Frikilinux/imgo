@@ -20,6 +20,7 @@
       --danger: #ff6b6b;
       --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --control-h: 32px;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -50,6 +51,7 @@
       font-weight: 600;
       letter-spacing: -0.03em;
     }
+    .brand span { color: var(--accent); }
     .topbar-meta {
       display: flex;
       align-items: center;
@@ -60,7 +62,32 @@
       text-transform: uppercase;
     }
     .topbar-meta span + span { padding-left: 14px; border-left: 1px solid var(--line-soft); }
-    .hero { padding: 64px 0 32px; text-align: center; }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      width: 50%;
+      margin: 20px auto 0;
+      padding: 3px;
+      background: #050505;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .tab {
+      height: var(--control-h);
+      padding: 0 12px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 7px;
+      font: 500 13px/1 var(--sans);
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab[aria-selected="true"] { color: var(--text); background: #1b1b1b; }
+    .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .hero { padding: 44px 0 28px; text-align: center; }
     h1 {
       margin: 0;
       font-size: clamp(2.25rem, 6vw, 3.6rem);
@@ -191,48 +218,106 @@
     }
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field.grow { flex: 1; min-width: 200px; }
+    .select { position: relative; }
+    .select-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 110px;
+      height: var(--control-h);
+      padding: 0 10px 0 12px;
+      cursor: pointer;
+    }
+    .select-trigger:hover { border-color: rgba(255, 255, 255, .3); }
+    .select-trigger:focus-visible {
+      outline: none;
+      border-color: rgba(255, 255, 255, .35);
+      box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px rgba(255, 255, 255, .55);
+    }
+    .select-trigger .chevron { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; transition: transform .15s; }
+    .select.open .select-trigger .chevron { transform: rotate(180deg); }
+    .select-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      z-index: 20;
+      min-width: 100%;
+      width: max-content;
+      max-width: 260px;
+      margin: 0;
+      padding: 4px;
+      list-style: none;
+      background: #0a0a0a;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .65);
+    }
+    .select-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: var(--control-h);
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--muted);
+      font: 13px/1.2 var(--sans);
+      cursor: pointer;
+    }
+    .select-option:hover, .select-option.active { background: #1b1b1b; color: var(--text); }
+    .select-option[aria-selected="true"] { color: var(--text); }
+    .select-option .checkmark { display: inline-flex; width: 14px; height: 14px; color: var(--text); }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+    #delete-url { font: 12.5px/1.4 var(--mono); }
+    .chevron { flex-shrink: 0; }
     .field label, .check {
       color: var(--faint);
       font: 11px/1 var(--mono);
       letter-spacing: .04em;
       text-transform: uppercase;
     }
-    select, input[type="password"], input[readonly] {
-      font: 14px/1.4 var(--sans);
+    input[type="text"], input[type="password"], input[readonly], .select-trigger {
+      font: 13px/1.4 var(--sans);
       color: var(--text);
-      background-color: var(--panel);
-      border: 1px solid var(--line);
+      background-color: #0d0d0d;
+      border: 1px solid rgba(255, 255, 255, .15);
       border-radius: 8px;
-      transition: border-color .15s, box-shadow .15s;
+      transition: border-color .15s, box-shadow .15s, background .15s;
     }
-    select, input[type="password"] {
-      height: 40px;
+    input[type="text"]:hover, input[type="password"]:hover, input[readonly]:hover, .select-trigger:hover {
+      border-color: rgba(255, 255, 255, .25);
+    }
+    input[type="text"], input[type="password"] {
+      height: var(--control-h);
       padding: 0 12px;
-    }
-    select {
-      appearance: none;
-      padding-right: 34px;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a1' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 12px center;
-      cursor: pointer;
     }
     input[type="password"] {
       width: 100%;
-      font: 13px/1.4 var(--mono);
+      font: 12.5px/1.4 var(--mono);
     }
     input::placeholder { color: var(--faint); }
-    select:focus-visible, input:focus-visible, button:focus-visible {
+    input:focus-visible, button:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
-    select:focus, input:focus { border-color: rgba(255, 255, 255, .35); }
+    input[type="text"]:focus, input[type="password"]:focus, input[readonly]:focus {
+      border-color: rgba(255, 255, 255, .35);
+      box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px rgba(255, 255, 255, .55);
+      outline: none;
+    }
     .check {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      height: 40px;
+      height: var(--control-h);
       color: var(--muted);
+      font: 12px/1 var(--sans);
       cursor: pointer;
       user-select: none;
       white-space: nowrap;
@@ -241,12 +326,12 @@
       appearance: none;
       display: grid;
       place-content: center;
-      width: 16px;
-      height: 16px;
+      width: 19px;
+      height: 19px;
       margin: 0;
       border: 1px solid var(--line);
-      border-radius: 4px;
-      background: var(--panel);
+      border-radius: 5px;
+      background: #0d0d0d;
       cursor: pointer;
     }
     .check input[type="checkbox"]:checked { background: #ededed; border-color: #ededed; }
@@ -254,20 +339,20 @@
       content: "";
       width: 9px;
       height: 5px;
-      border-left: 2px solid #000;
-      border-bottom: 2px solid #000;
+      border-left: 2.2px solid #000;
+      border-bottom: 2.2px solid #000;
       transform: rotate(-45deg) translateY(-1px);
     }
     .check input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .btn, .btn-primary {
+    .btn, .btn-primary, .btn-danger {
       font: 500 13px/1 var(--sans);
       border-radius: 8px;
       cursor: pointer;
       transition: background .15s, border-color .15s, color .15s, opacity .15s;
     }
     .btn {
-      height: 34px;
-      padding: 0 12px;
+      height: var(--control-h);
+      padding: 0 11px;
       color: var(--text);
       background: var(--panel);
       border: 1px solid var(--line);
@@ -276,15 +361,23 @@
     .btn.danger:hover { color: var(--danger); border-color: rgba(255, 107, 107, .5); }
     .btn:disabled { opacity: .4; cursor: not-allowed; }
     .btn-primary {
-      height: 40px;
-      padding: 0 18px;
+      height: var(--control-h);
+      padding: 0 14px;
       color: #000;
       background: #ededed;
       border: 1px solid #ededed;
-      font-size: 14px;
     }
     .btn-primary:hover { background: #cccccc; border-color: #cccccc; }
     .btn-primary:disabled { opacity: .55; cursor: progress; }
+    .btn-danger {
+      height: var(--control-h);
+      padding: 0 14px;
+      color: #ff9a9a;
+      background: rgba(255, 107, 107, .08);
+      border: 1px solid rgba(255, 107, 107, .4);
+    }
+    .btn-danger:hover { background: rgba(255, 107, 107, .16); border-color: rgba(255, 107, 107, .65); }
+    .btn-danger:disabled { opacity: .55; cursor: progress; }
     .hint {
       margin: 12px 0 0;
       color: var(--faint);
@@ -330,27 +423,42 @@
     .copy-row input {
       flex: 1;
       min-width: 0;
-      height: 38px;
-      padding: 0 12px;
-      font: 12.5px/1.4 var(--mono);
+      height: var(--control-h);
+      padding: 0 10px;
+      font: 12px/1.4 var(--mono);
     }
-    .copy-row .btn { height: 38px; }
-    .api { margin-top: 16px; overflow: hidden; }
-    .api summary {
+    .copy-row .btn { height: var(--control-h); }
+    .api { margin-top: 20px; }
+    .api-divider {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      color: var(--muted);
-      font-size: 13px;
-      cursor: pointer;
-      list-style: none;
+      gap: 12px;
     }
-    .api summary::-webkit-details-marker { display: none; }
-    .api summary::after { content: "+"; font-family: var(--mono); color: var(--faint); }
-    .api[open] summary::after { content: "\2212"; }
-    .api summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
-    .api-body { padding: 0 16px 16px; }
+    .api-divider::before, .api-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line-soft);
+    }
+    .api-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--control-h);
+      padding: 0 14px;
+      color: var(--text);
+      background: #050505;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 500 12.5px/1 var(--sans);
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .api-toggle:hover { background: var(--panel-hover); border-color: rgba(255, 255, 255, .28); }
+    .api-toggle .chevron { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
+    .api-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+    .api-card { margin-top: 14px; }
+    .api-body { padding: 16px; }
     .api-body p { margin: 0; color: var(--muted); font-size: 13px; }
     code {
       font-family: var(--mono);
@@ -385,13 +493,18 @@
     @media (max-width: 640px) {
       .shell { padding: 0 16px 56px; }
       .topbar-meta span:first-child { display: none; }
-      .hero { padding: 44px 0 26px; }
+      .tabs { width: 100%; }
+      .hero { padding: 36px 0 24px; }
       .drop { min-height: 200px; }
       .preview-wrap, .preview-wrap img { max-height: 220px; }
       .controls { flex-direction: column; align-items: stretch; }
       .field.grow { min-width: 0; }
-      .check, .btn-primary { width: 100%; justify-content: center; }
-      .btn-primary { margin-top: 4px; }
+      .check, .btn-primary, .btn-danger { width: 100%; justify-content: center; }
+      .btn-primary, .btn-danger { margin-top: 4px; }
+      .select { width: 100%; }
+      .select-trigger { width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-actions .btn-danger { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -401,7 +514,7 @@
 <body>
 <div class="shell">
   <header class="topbar">
-    <a class="brand" href="/">imgo</a>
+    <a class="brand" href="/">im<span>go</span></a>
     <div class="topbar-meta">
       <span>max {{MAX_UPLOAD}}</span>
       <span>API key required</span>
@@ -409,12 +522,17 @@
   </header>
 
   <main>
+    <div class="tabs" role="tablist" aria-label="Image actions">
+      <button type="button" class="tab" id="tab-upload" role="tab" aria-selected="true" aria-controls="panel-upload" data-tab="upload">Upload</button>
+      <button type="button" class="tab" id="tab-delete" role="tab" aria-selected="false" aria-controls="panel-delete" data-tab="delete" tabindex="-1">Delete</button>
+    </div>
+
     <section class="hero">
-      <h1>Drop an image.<br>Copy the URL.</h1>
-      <p class="sub">POST /upload · {{MIME_LABELS}} · up to {{MAX_UPLOAD}}</p>
+      <h1 id="hero-title" data-upload="Drop an image.&lt;br&gt;Copy the URL." data-delete="Delete an image.">Drop an image.<br>Copy the URL.</h1>
+      <p class="sub" id="hero-sub" data-upload="POST /upload · {{MIME_LABELS}} · up to {{MAX_UPLOAD}}" data-delete="DELETE /{id} · delete token required">POST /upload · {{MIME_LABELS}} · up to {{MAX_UPLOAD}}</p>
     </section>
 
-    <section class="card upload-card">
+    <section class="card upload-card" id="panel-upload" role="tabpanel" aria-labelledby="tab-upload">
       <form id="upload-form" novalidate>
         <div class="drop" id="drop">
           <input type="file" id="file" class="sr-only" accept="{{ACCEPT_MIME}}">
@@ -447,8 +565,15 @@
 
         <div class="controls">
           <div class="field">
-            <label for="expires">Expires</label>
-            <select id="expires" name="expires">{{EXPIRY_OPTIONS}}</select>
+            <label id="expiry-label">Expires</label>
+            <select id="expires" name="expires" class="sr-only" tabindex="-1" aria-hidden="true">{{EXPIRY_OPTIONS}}</select>
+            <div class="select" id="expiry-select">
+              <button type="button" class="select-trigger" id="expiry-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="expiry-label expiry-value">
+                <span id="expiry-value"></span>
+                <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+              </button>
+              <ul class="select-menu" id="expiry-menu" role="listbox" aria-labelledby="expiry-label" hidden></ul>
+            </div>
           </div>
           <div class="field grow">
             <label for="api-key">API key</label>
@@ -485,8 +610,34 @@
       </section>
     </section>
 
-    <details class="card api" id="api">
-      <summary>API examples</summary>
+    <section class="card upload-card" id="panel-delete" role="tabpanel" aria-labelledby="tab-delete" hidden>
+      <form id="delete-form" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="delete-url">Image URL or ID</label>
+            <input type="text" id="delete-url" placeholder="https://imgo.example.com/abc123.png or abc123" autocomplete="off" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="delete-token-input">Delete token</label>
+            <input type="password" id="delete-token-input" placeholder="Paste the delete token" autocomplete="off" spellcheck="false" required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-danger" type="submit" id="delete-submit">Delete image</button>
+        </div>
+        <p class="hint">The delete token is shown only once after uploading. Deleting removes the image and its URL permanently.</p>
+      </form>
+      <div class="status" id="delete-status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="api" aria-label="API examples">
+      <div class="api-divider">
+        <button type="button" class="api-toggle" id="api-toggle" aria-expanded="false" aria-controls="api-body">
+          <span id="api-toggle-label">Show more</span>
+          <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+      </div>
+      <div class="card api-card" id="api-body" hidden>
       <div class="api-body">
         <p>Create a key with <code>imgo keys create --name my-client</code>, then upload with <code>curl</code>:</p>
         <div class="code-block">
@@ -515,7 +666,8 @@
   {{FILES_URL}}/&lt;id&gt;</pre>
         </div>
       </div>
-    </details>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -545,6 +697,21 @@
     const tokenInput = document.getElementById('delete-token');
     const tokenCopy = document.getElementById('copy-token');
     const resultHint = document.getElementById('result-hint');
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const heroTitle = document.getElementById('hero-title');
+    const heroSub = document.getElementById('hero-sub');
+    const expirySelectWrap = document.getElementById('expiry-select');
+    const expiryTrigger = document.getElementById('expiry-trigger');
+    const expiryValue = document.getElementById('expiry-value');
+    const expiryMenu = document.getElementById('expiry-menu');
+    const apiToggle = document.getElementById('api-toggle');
+    const apiToggleLabel = document.getElementById('api-toggle-label');
+    const apiBody = document.getElementById('api-body');
+    const deleteForm = document.getElementById('delete-form');
+    const deleteUrlInput = document.getElementById('delete-url');
+    const deleteTokenInput = document.getElementById('delete-token-input');
+    const deleteSubmit = document.getElementById('delete-submit');
+    const deleteStatus = document.getElementById('delete-status');
 
     const MAX_BYTES = Number('{{MAX_UPLOAD_BYTES}}');
     const ALLOWED_TYPES = '{{ACCEPT_MIME}}'
@@ -560,6 +727,39 @@
       status.textContent = message || '';
       status.className = 'status' + (kind ? ' ' + kind : '');
     }
+
+    function setDeleteStatus(message, kind) {
+      deleteStatus.textContent = message || '';
+      deleteStatus.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function selectTab(name) {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.tab === name;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.tabIndex = active ? 0 : -1;
+      });
+      document.getElementById('panel-upload').hidden = name !== 'upload';
+      document.getElementById('panel-delete').hidden = name !== 'delete';
+      heroTitle.innerHTML = heroTitle.dataset[name] || '';
+      heroSub.textContent = heroSub.dataset[name] || '';
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (event) => {
+        let nextIndex = null;
+        if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabs.length - 1;
+        if (nextIndex === null) return;
+        event.preventDefault();
+        const next = tabs[nextIndex];
+        next.focus();
+        selectTab(next.dataset.tab);
+      });
+    });
 
     function formatBytes(bytes) {
       if (!Number.isFinite(bytes)) return '';
@@ -645,6 +845,189 @@
     drop.addEventListener('drop', (event) => {
       const files = event.dataTransfer && event.dataTransfer.files;
       if (files && files.length) setFile(files[0]);
+    });
+
+    // Custom expiry dropdown, built from the hidden native select.
+    const expiryOptions = Array.from(expiresSelect.options).map((option) => ({
+      value: option.value,
+      label: option.textContent,
+    }));
+    let expiryOpen = false;
+    let expiryActive = Math.max(0, expiryOptions.findIndex((option) => option.value === expiresSelect.value));
+
+    function updateExpiryLabel() {
+      const selected = expiryOptions.find((option) => option.value === expiresSelect.value) || expiryOptions[0];
+      expiryValue.textContent = selected ? selected.label : '';
+    }
+
+    function renderExpiryMenu() {
+      expiryMenu.innerHTML = '';
+      expiryOptions.forEach((option, index) => {
+        const item = document.createElement('li');
+        item.className = 'select-option';
+        item.id = 'expiry-option-' + index;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', option.value === expiresSelect.value ? 'true' : 'false');
+        const label = document.createElement('span');
+        label.textContent = option.label;
+        item.appendChild(label);
+        if (option.value === expiresSelect.value) {
+          const check = document.createElement('span');
+          check.className = 'checkmark';
+          check.setAttribute('aria-hidden', 'true');
+          check.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"></path></svg>';
+          item.appendChild(check);
+        }
+        item.addEventListener('click', () => chooseExpiry(index));
+        item.addEventListener('mousemove', () => setExpiryActive(index, false));
+        expiryMenu.appendChild(item);
+      });
+    }
+
+    function highlightExpiry() {
+      const items = Array.from(expiryMenu.children);
+      items.forEach((item, index) => item.classList.toggle('active', index === expiryActive));
+      if (expiryOpen && items[expiryActive]) {
+        expiryTrigger.setAttribute('aria-activedescendant', items[expiryActive].id);
+      } else {
+        expiryTrigger.removeAttribute('aria-activedescendant');
+      }
+    }
+
+    function setExpiryActive(index, scroll = true) {
+      if (!expiryOptions.length) return;
+      expiryActive = (index + expiryOptions.length) % expiryOptions.length;
+      highlightExpiry();
+      const item = expiryMenu.children[expiryActive];
+      if (scroll && item) item.scrollIntoView({ block: 'nearest' });
+    }
+
+    function openExpiry() {
+      if (expiryOpen || !expiryOptions.length) return;
+      expiryActive = Math.max(0, expiryOptions.findIndex((option) => option.value === expiresSelect.value));
+      renderExpiryMenu();
+      expiryOpen = true;
+      expirySelectWrap.classList.add('open');
+      expiryMenu.hidden = false;
+      expiryTrigger.setAttribute('aria-expanded', 'true');
+      highlightExpiry();
+    }
+
+    function closeExpiry(returnFocus = false) {
+      if (!expiryOpen) return;
+      expiryOpen = false;
+      expirySelectWrap.classList.remove('open');
+      expiryMenu.hidden = true;
+      expiryTrigger.setAttribute('aria-expanded', 'false');
+      expiryTrigger.removeAttribute('aria-activedescendant');
+      if (returnFocus) expiryTrigger.focus();
+    }
+
+    function chooseExpiry(index) {
+      const option = expiryOptions[index];
+      if (!option) return;
+      expiresSelect.value = option.value;
+      updateExpiryLabel();
+      closeExpiry(true);
+    }
+
+    expiryTrigger.addEventListener('click', () => {
+      if (expiryOpen) closeExpiry();
+      else openExpiry();
+    });
+    expiryTrigger.addEventListener('keydown', (event) => {
+      const { key } = event;
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault();
+        if (!expiryOpen) openExpiry();
+        else setExpiryActive(expiryActive + (key === 'ArrowDown' ? 1 : -1));
+      } else if (key === 'Enter' || key === ' ') {
+        event.preventDefault();
+        if (!expiryOpen) openExpiry();
+        else chooseExpiry(expiryActive);
+      } else if (key === 'Home' && expiryOpen) {
+        event.preventDefault();
+        setExpiryActive(0);
+      } else if (key === 'End' && expiryOpen) {
+        event.preventDefault();
+        setExpiryActive(expiryOptions.length - 1);
+      } else if (key === 'Escape' && expiryOpen) {
+        event.preventDefault();
+        closeExpiry(true);
+      } else if (key === 'Tab') {
+        closeExpiry();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (expiryOpen && !expirySelectWrap.contains(event.target)) closeExpiry();
+    });
+    updateExpiryLabel();
+
+    apiToggle.addEventListener('click', () => {
+      const expanded = apiToggle.getAttribute('aria-expanded') === 'true';
+      apiToggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      apiToggleLabel.textContent = expanded ? 'Show more' : 'Show less';
+      apiBody.hidden = expanded;
+    });
+
+    const IMAGE_ID_PATTERN = /^[A-Za-z0-9_-]{4,64}(\.[A-Za-z0-9]+)?$/;
+
+    function parseImageId(raw) {
+      const value = raw.trim();
+      if (!value) return { error: 'Enter the image URL or ID.' };
+      if (IMAGE_ID_PATTERN.test(value)) return { id: value };
+      let url;
+      try {
+        url = new URL(value, window.location.origin);
+      } catch (_) {
+        return { error: 'Enter a valid image URL or ID.' };
+      }
+      if (url.origin !== window.location.origin) {
+        return { error: 'That image is on another host; open this page from that host to delete it.' };
+      }
+      const segment = url.pathname.split('/').filter(Boolean).pop() || '';
+      if (!IMAGE_ID_PATTERN.test(segment)) {
+        return { error: 'Could not find an image ID in that URL.' };
+      }
+      return { id: segment };
+    }
+
+    deleteForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const parsed = parseImageId(deleteUrlInput.value);
+      if (parsed.error) {
+        setDeleteStatus(parsed.error, 'error');
+        deleteUrlInput.focus();
+        return;
+      }
+      const token = deleteTokenInput.value.trim();
+      if (!token) {
+        setDeleteStatus('Enter the delete token.', 'error');
+        deleteTokenInput.focus();
+        return;
+      }
+
+      deleteSubmit.disabled = true;
+      deleteSubmit.textContent = 'Deleting…';
+      setDeleteStatus('Deleting…');
+      try {
+        const response = await fetch('/' + encodeURIComponent(parsed.id), {
+          method: 'DELETE',
+          headers: { 'X-Delete-Token': token },
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error((payload && payload.error && payload.error.message) || 'Delete failed (' + response.status + ')');
+        }
+        deleteUrlInput.value = '';
+        deleteTokenInput.value = '';
+        setDeleteStatus('Deleted ' + parsed.id + '.', 'ok');
+      } catch (error) {
+        setDeleteStatus(error.message || 'Delete failed', 'error');
+      } finally {
+        deleteSubmit.disabled = false;
+        deleteSubmit.textContent = 'Delete image';
+      }
     });
 
     async function copyText(text, button, fallbackInput) {
