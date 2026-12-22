@@ -1,6 +1,6 @@
 [package]
 name = "imgo"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.85"
 description = "Minimal image hosting API in the style of 0x0.st, API-key only"
